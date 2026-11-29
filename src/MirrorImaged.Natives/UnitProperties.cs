@@ -209,8 +209,8 @@ public sealed partial class GameNatives
     /// and a dead one neither. Given to its owner, nothing happens. The colour is the new owner's when asked. When a
     /// stop's event gives the unit away first, this call changes nothing more (not measured).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Units: probe units (11-08); facts, Units: probes units-more and units-more-2 (11-08)).</remarks>
-    [Native(Level.Exact, Fact = UnitsProbe + "; " + MoreProbe)]
+    /// <remarks>Close: The game fires a second stop and 851974 after the undefend, and its first stop reads 851972 as the current order; here neither follows and it reads 0 (facts check 11-28, Orders-58).</remarks>
+    [Native(Level.Close, Fact = UnitsProbe + "; " + MoreProbe, Reason = "The game fires a second stop and 851974 after the undefend, and its first stop reads 851972 as the current order; here neither follows and it reads 0 (facts check 11-28, Orders-58)")]
     public void SetUnitOwner(unit? whichUnit, player? whichPlayer, bool changeColor)
     {
         if (whichUnit is null || whichPlayer is null || whichUnit.Owner == whichPlayer) return;

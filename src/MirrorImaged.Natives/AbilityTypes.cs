@@ -76,8 +76,8 @@ public sealed partial class GameNatives
     /// The tooltip of the level (from 0), the last level's past them and at -1; "Tool tip missing!" for an id of nothing
     /// and a buff (probe abilities-types; game-facts: "Holy Light - [|cffffcc00Level 1|r]").
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities-types (11-08); game-facts.md, Files and Preload: tooltips (11-03)).</remarks>
-    [Native(Level.Exact, Fact = AbilityTypesProbe + "; game-facts.md, Files and Preload: tooltips (11-03)")]
+    /// <remarks>Close: The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5).</remarks>
+    [Native(Level.Close, Fact = AbilityTypesProbe + "; game-facts.md, Files and Preload: tooltips (11-03)", Reason = "The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5)")]
     public string? BlzGetAbilityTooltip(int abilCode, int level) => TypeText(abilCode, "Tip", level);
 
     /// <summary>Sets the level's tooltip, kept only within the levels the data has tooltips for; "" isn't kept (probe abilities-types; game-facts, Files and Preload).</summary>
@@ -138,8 +138,8 @@ public sealed partial class GameNatives
     public void BlzSetAbilityActivatedExtendedTooltip(int abilCode, string? extendedTooltip, int level) => SetTypeText(abilCode, "Unubertip", extendedTooltip, level);
 
     /// <summary>The button's icon; BTNTemp for an id of nothing (probe abilities-types).</summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities-types (11-08)).</remarks>
-    [Native(Level.Exact, Fact = AbilityTypesProbe)]
+    /// <remarks>Close: The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5).</remarks>
+    [Native(Level.Close, Fact = AbilityTypesProbe, Reason = "The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5)")]
     public string? BlzGetAbilityIcon(int abilCode) => TypeText(abilCode, "Art", 0);
 
     /// <summary>Sets the icon, which the type's abilities on units read unless their own was set; an id of nothing keeps none (probe abilities-types).</summary>
@@ -158,13 +158,13 @@ public sealed partial class GameNatives
     public void BlzSetAbilityActivatedIcon(int abilCode, string? iconPath) => SetTypeText(abilCode, "Unart", iconPath, 0);
 
     /// <summary>The button's column from the left (game-facts; probe abilities-types).</summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities-types (11-08); game-facts.md, Spells and abilities: BlzGetAbilityPosX/Y (10-14)).</remarks>
-    [Native(Level.Exact, Fact = AbilityTypesProbe + "; game-facts.md, Spells and abilities: BlzGetAbilityPosX/Y (10-14)")]
+    /// <remarks>Close: The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5).</remarks>
+    [Native(Level.Close, Fact = AbilityTypesProbe + "; game-facts.md, Spells and abilities: BlzGetAbilityPosX/Y (10-14)", Reason = "The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5)")]
     public int BlzGetAbilityPosX(int abilCode) => TypePlace(abilCode, "Buttonpos", 0);
 
     /// <summary>The button's row from the top.</summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities-types (11-08); game-facts.md, Spells and abilities: BlzGetAbilityPosX/Y (10-14)).</remarks>
-    [Native(Level.Exact, Fact = AbilityTypesProbe + "; game-facts.md, Spells and abilities: BlzGetAbilityPosX/Y (10-14)")]
+    /// <remarks>Close: The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5).</remarks>
+    [Native(Level.Close, Fact = AbilityTypesProbe + "; game-facts.md, Spells and abilities: BlzGetAbilityPosX/Y (10-14)", Reason = "The game reads an ability file the map imports in place of its own; here it is not read (facts check 11-28, FrameData-5)")]
     public int BlzGetAbilityPosY(int abilCode) => TypePlace(abilCode, "Buttonpos", 1);
 
     /// <summary>Kept from 0 to 3, for any id, an unknown one too (probe abilities-types).</summary>

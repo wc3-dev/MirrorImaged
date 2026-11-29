@@ -22,8 +22,8 @@ public sealed partial class GameNatives
         new(caches.Select(cache => KeyValuePair.Create(cache.Key, new Dictionary<(char, string, string), object>(cache.Value))), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The cache of the file's name, one cache a name in any case, a new handle each call; nil reads as an empty name.</summary>
-    /// <remarks>Exact: matches the game wherever measured (game-facts.md, Handles and identity: InitGameCache makes a new handle every call (10-01); facts, Files and game cache (the files probe, 11-08)).</remarks>
-    [Native(Level.Exact, Fact = "game-facts.md, Handles and identity: InitGameCache makes a new handle every call (10-01); " + CacheFact)]
+    /// <remarks>Close: The game gives 250 caches, then nil; here there is no limit (facts check 11-28, Handles-13).</remarks>
+    [Native(Level.Close, Fact = "game-facts.md, Handles and identity: InitGameCache makes a new handle every call (10-01); " + CacheFact, Reason = "The game gives 250 caches, then nil; here there is no limit (facts check 11-28, Handles-13)")]
     public gamecache? InitGameCache(string? campaignFile)
     {
         var name = campaignFile ?? "";
