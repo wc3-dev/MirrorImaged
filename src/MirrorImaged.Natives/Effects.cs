@@ -331,6 +331,6 @@ public sealed partial class GameNatives
 
     /// <summary>Answers true; the minimap is not drawn.</summary>
     /// <remarks>Close: The game answers false for a missing file; here true for any (facts check 11-28, Init-2).</remarks>
-    [Native(Level.Close, Reason = "The game answers false for a missing file; here true for any (facts check 11-28, Init-2)")]
+    [Native(Level.Close, KeepCalls = true, Reason = "The game answers false for a missing file; here true for any (facts check 11-28, Init-2)")]
     public bool BlzChangeMinimapTerrainTex(string? texFile) => true;
 }

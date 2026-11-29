@@ -12,4 +12,10 @@ public sealed class NativeAttribute(Level level) : Attribute
 
     /// <summary>For an Exact native, the probe or the game fact that measures it.</summary>
     public string? Fact { get; set; }
+
+    /// <summary>
+    /// Keeps the native's calls with the Recorded natives' though its level is another: for a native that was Recorded
+    /// in a release, so that tests that look for its calls still find them.
+    /// </summary>
+    public bool KeepCalls { get; set; }
 }

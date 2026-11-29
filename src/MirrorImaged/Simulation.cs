@@ -280,7 +280,8 @@ public sealed partial class Simulation : IDisposable
     public IReadOnlyList<string> Log => _game.Log;
 
     /// <summary>
-    /// Every call of a Recorded native, in order: kept apart from <see cref="Log"/>, which is what the map shows (D98, D820).
+    /// Every call of a Recorded native, and of a native marked <see cref="NativeAttribute.KeepCalls"/>, in order: kept
+    /// apart from <see cref="Log"/>, which is what the map shows (D98, D820).
     /// </summary>
     public IReadOnlyList<RecordedCall> RecordedCalls => _recordedCalls;
 
