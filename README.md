@@ -94,8 +94,8 @@ Maps can be written in Lua, JASS, TypeScript (with TypeScriptToLua) or C# (with 
 
 | Level    | Meaning                                                 | Natives |
 | -------- | ------------------------------------------------------- | ------- |
-| Exact    | Matches the game on every case a probe measured         | 445     |
-| Close    | A documented model, not fully measured                  | 1,042   |
+| Exact    | Matches the game on every case a probe measured         | 442     |
+| Close    | A documented model, not fully measured                  | 1,045   |
 | Recorded | Changes nothing a map can read back; the call is logged | 348     |
 | Missing  | Stops the run with the native's name                    | 0       |
 
