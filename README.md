@@ -75,31 +75,43 @@ With `MirrorImaged.TestAdapter` added too, `dotnet test`, Rider and Visual Studi
 
 ## What it does
 
-| Command | What it does |
-| ------- | ------------ |
-| `mirror run <map>` | Runs a map for a number of simulated seconds and prints its log; `--hash` prints the world's hash, `--record` saves the run |
-| `mirror test <file or folder>` | Runs Lua tests; `--junit` writes JUnit XML |
-| `mirror check <map>` | Lists the natives a map's script calls, with their trust levels |
-| `mirror coverage` | How many natives are at each trust level |
-| `mirror replay <recording or .w3g>` | Plays a recording again exactly, or a game replay as far as MirrorImaged models the game |
-| `mirror snapshot`, `mirror compare` | Saves the world at a time and lists what differs in a later run; `snapshot --back` steps back |
-| `mirror desync <map>` | Runs the map once for each person's slot, as that player's own game, and reports where the runs first differ |
-| `mirror bench <map>` | How many times faster than real time a map runs |
-| `mirror fuzz <map>` | Gives every player random legal orders and reports script errors |
-| `mirror view <map or recording>` | Writes one HTML page that scrubs through the run in a browser |
+| Command                             | What it does                                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `mirror run <map>`                  | Runs a map for a number of simulated seconds and prints its log; `--hash` prints the world's hash, `--record` saves the run |
+| `mirror test <file or folder>`      | Runs Lua tests; `--junit` writes JUnit XML                                                                                  |
+| `mirror check <map>`                | Lists the natives a map's script calls, with their trust levels                                                             |
+| `mirror coverage`                   | How many natives are at each trust level                                                                                    |
+| `mirror replay <recording or .w3g>` | Plays a recording again exactly, or a game replay as far as MirrorImaged models the game                                    |
+| `mirror snapshot`, `mirror compare` | Saves the world at a time and lists what differs in a later run; `snapshot --back` steps back                               |
+| `mirror desync <map>`               | Runs the map once for each person's slot, as that player's own game, and reports where the runs first differ                |
+| `mirror bench <map>`                | How many times faster than real time a map runs                                                                             |
+| `mirror fuzz <map>`                 | Gives every player random legal orders and reports script errors                                                            |
+| `mirror view <map or recording>`    | Writes one HTML page that scrubs through the run in a browser                                                               |
 
 Maps can be written in Lua, JASS, TypeScript (with TypeScriptToLua) or C# (with Moonwell). The [`examples`](examples) folder has the same gold map in each, and the test suite builds and runs every one.
 
 ## How close it is to the game
 
-| Level | Meaning | Natives |
-| ----- | ------- | ------- |
-| Exact | Matches the game on every case a probe measured | 464 |
-| Close | A documented model, not fully measured | 1,015 |
-| Recorded | Changes nothing a map can read back; the call is logged | 356 |
-| Missing | Stops the run with the native's name | 0 |
+| Level    | Meaning                                                 | Natives |
+| -------- | ------------------------------------------------------- | ------- |
+| Exact    | Matches the game on every case a probe measured         | 445     |
+| Close    | A documented model, not fully measured                  | 1,042   |
+| Recorded | Changes nothing a map can read back; the call is logged | 348     |
+| Missing  | Stops the run with the native's name                    | 0       |
 
-Every native in `common.j` and `common.ai` has a level. A run is as trustworthy as the lowest level among the natives it calls. The unit engine, pathing, combat timing and the computer players' AI are models, so a long game won't match the real game move for move. The [release notes](https://github.com/wc3-dev/MirrorImaged/releases) list the known differences.
+Every native in `common.j` and `common.ai` has a level. A run is at most as trustworthy as the lowest level among the natives it calls. A level is about the native alone: an Exact native can still read a wrong result from the unit engine, the spells or another model, so a long game won't match the real game move for move.
+
+A test can pass here and fail in the game. These are the main gaps:
+
+- **Orders:** build orders are never refused because of the place, and training and spells don't check requirements. Many spell orders the game refuses are taken, such as Storm Bolt on an ally.
+- **Abilities:** most effects ignore damage, healing and chance values set with `BlzSetAbility...LevelField`, though the new value reads back. Stopping a channelled spell or removing its ability doesn't end it, and some spells and buffs are missing or wrong.
+- **Combat:** life doesn't regenerate. Attacks don't splash, cleave or bounce. Mana Shield, Defend, Elune's Grace and Spiked Carapace don't work, and damage from code goes through Divine Shield. A unit on a move order can stop to fight.
+- **Items:** some drop events don't fire. Item abilities and bonuses are often missing, and some inventory and shop rules differ.
+- **Movement:** units walk through trees and crowds stall much less. Units and items aren't always placed where the game puts them.
+- **Transports:** peons can't enter burrows, and loading follows different rules.
+- **Selection, fog and interface:** selecting a unit fires no events, and overlapping fog modifiers give different results. The game's own frames have no sizes or children, and sliders and edit boxes changed by code fire no events.
+
+[Progress](docs/progress.md) shows each area. The [release notes](https://github.com/wc3-dev/MirrorImaged/releases) list the known issues and differences.
 
 ## Platforms
 
@@ -121,12 +133,12 @@ See [Continuous integration](docs/guide/ci.md).
 
 ## Packages
 
-| Package | What it is |
-| ------- | ---------- |
-| [`MirrorImaged.Cli`](https://www.nuget.org/packages/MirrorImaged.Cli) | The `mirror` tool |
-| [`MirrorImaged`](https://www.nuget.org/packages/MirrorImaged) | The C# test API, `Simulation` |
-| [`MirrorImaged.TestAdapter`](https://www.nuget.org/packages/MirrorImaged.TestAdapter) | Runs `*.test.lua` files from `dotnet test`, Rider and Visual Studio |
-| `MirrorImaged.Natives`, `.World`, `.Data`, `.Lua` | The parts the others are built from; their APIs may change in any release |
+| Package                                                                               | What it is                                                                |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`MirrorImaged.Cli`](https://www.nuget.org/packages/MirrorImaged.Cli)                 | The `mirror` tool                                                         |
+| [`MirrorImaged`](https://www.nuget.org/packages/MirrorImaged)                         | The C# test API, `Simulation`                                             |
+| [`MirrorImaged.TestAdapter`](https://www.nuget.org/packages/MirrorImaged.TestAdapter) | Runs `*.test.lua` files from `dotnet test`, Rider and Visual Studio       |
+| `MirrorImaged.Natives`, `.World`, `.Data`, `.Lua`                                     | The parts the others are built from; their APIs may change in any release |
 
 ## Documentation
 
