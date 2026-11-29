@@ -147,8 +147,8 @@ public sealed partial class GameNatives
     public float GetEventDamage() => Striking?.Amount ?? 0;
 
     /// <summary>The unit that deals the damage of the damage event; nil outside one.</summary>
-    /// <remarks>Exact: matches the game wherever measured (game-facts.md, Damage: probes of 10-16 to 10-31 and 11-06).</remarks>
-    [Native(Level.Exact, Fact = DamageFacts)]
+    /// <remarks>Close: Nil in the game when the source is removed before its spell's hit lands; here the removed unit (facts check 11-28, Spells-58).</remarks>
+    [Native(Level.Close, Fact = DamageFacts, Reason = "Nil in the game when the source is removed before its spell's hit lands; here the removed unit (facts check 11-28, Spells-58)")]
     public unit? GetEventDamageSource() => Striking?.Source;
 
     /// <summary>The unit that takes the damage of the damage event; nil outside one, and for a destructable.</summary>
@@ -215,8 +215,8 @@ public sealed partial class GameNatives
     }
 
     /// <summary>The unit's armour: its type's, a hero's agility's, or the value BlzSetUnitArmor gave (facts: Damage, 11-06).</summary>
-    /// <remarks>Exact: matches the game wherever measured (game-facts.md, Damage: probes of 10-16 to 10-31 and 11-06).</remarks>
-    [Native(Level.Exact, Fact = DamageFacts)]
+    /// <remarks>Close: The game adds armour from buffs and items (8 under a Devotion Aura of 8); here neither is added (facts check 11-28, Spells-47, Units-97 and Units-151).</remarks>
+    [Native(Level.Close, Fact = DamageFacts, Reason = "The game adds armour from buffs and items (8 under a Devotion Aura of 8); here neither is added (facts check 11-28, Spells-47, Units-97 and Units-151)")]
     public float BlzGetUnitArmor(unit? whichUnit) =>
         whichUnit is null ? 0 : BlzGetUnitRealField(whichUnit, Convert<unitrealfield>(Defense));
 

@@ -260,6 +260,30 @@ public sealed class LuaTestApiTests : IDisposable
         Assert.True(exit == 0, output + error);
     }
 
+    // Close natives that were Recorded in 1.0.1 (KeepCalls), with an ordinary Close one between them
+    [InstallFact]
+    public void Sim_recorded_lists_the_calls_of_the_natives_that_went_from_Recorded_to_Close()
+    {
+        var path = Map("""local tag = CreateTextTag() SetTextTagLifespan(tag, 2.5) CreateQuest() DestroyTextTag(tag)""").Replace('\\', '/');
+        var test = Path.Combine(_folder, "kept.test.lua");
+        File.WriteAllText(test, $$"""
+            test("kept calls", function()
+              local calls = mirror.load([[{{path}}]]):recorded()
+              assert_eq(#calls, 3)
+              assert_eq(calls[1].native, "CreateTextTag")
+              assert_eq(calls[2].native, "SetTextTagLifespan")
+              assert_eq(type(calls[2].args[1]), "number")
+              assert_eq(calls[2].args[2], 2.5)
+              assert_eq(calls[3].native, "DestroyTextTag")
+              assert_eq(calls[3].args[1], calls[2].args[1])
+            end)
+            """);
+
+        var (exit, output, error) = CoverageTests.Mirror("test", test);
+
+        Assert.True(exit == 0, output + error);
+    }
+
     [InstallFact]
     public void Mirror_test_prints_each_result_and_writes_junit()
     {

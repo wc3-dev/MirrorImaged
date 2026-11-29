@@ -158,8 +158,8 @@ public sealed partial class GameNatives
     /// 0) and one of no levels, Attack and Move (probe abilities). An upgrade the unit's type uses raises its level as for
     /// the type's own (probe abilities-upgrades). A hero's skill added fires no skill event and takes no point (game-facts).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities (11-08); facts, Abilities: probe abilities-upgrades; game-facts.md, Spells and abilities: UnitAddAbility (11-02)).</remarks>
-    [Native(Level.Exact, Fact = AbilitiesProbe + "; facts, Abilities: probe abilities-upgrades; game-facts.md, Spells and abilities: UnitAddAbility (11-02)")]
+    /// <remarks>Close: The game refuses AInv on a footman, and closes on a spell book that lists itself, two that list each other or an orb that is its own effect; here all are added (facts check 11-28, Spells-79 and Spells-80).</remarks>
+    [Native(Level.Close, Fact = AbilitiesProbe + "; facts, Abilities: probe abilities-upgrades; game-facts.md, Spells and abilities: UnitAddAbility (11-02)", Reason = "The game refuses AInv on a footman, and closes on a spell book that lists itself, two that list each other or an orb that is its own effect; here all are added (facts check 11-28, Spells-79 and Spells-80)")]
     public bool UnitAddAbility(unit? whichUnit, int abilityId)
     {
         if (whichUnit is null || Find(whichUnit, abilityId) is not null || Data.Object(ObjectKind.Ability, abilityId) is not { Levels: > 0 } type) return false;
@@ -173,8 +173,8 @@ public sealed partial class GameNatives
     /// unit's type goes too (Defend, Attack, Move), and one made permanent (probe abilities; game-facts). A unit without
     /// its Attack attacks nothing (probe abilities-banish: heroes that attacked unordered stood still without it).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities (11-08); game-facts.md, Spells and abilities: UnitRemoveAbility (11-02)).</remarks>
-    [Native(Level.Exact, Fact = AbilitiesProbe + "; game-facts.md, Spells and abilities: UnitRemoveAbility (11-02); game-facts.md, Spells and abilities: UnitRemoveAbility of a buff (11-03)")]
+    /// <remarks>Close: Taking off a channelled spell ends its channel in the call in the game, and taking AHer off a selected hero closes it; here neither happens (facts check 11-28, Spells-1, Spells-18 and Spells-59).</remarks>
+    [Native(Level.Close, Fact = AbilitiesProbe + "; game-facts.md, Spells and abilities: UnitRemoveAbility (11-02); game-facts.md, Spells and abilities: UnitRemoveAbility of a buff (11-03)", Reason = "Taking off a channelled spell ends its channel in the call in the game, and taking AHer off a selected hero closes it; here neither happens (facts check 11-28, Spells-1, Spells-18 and Spells-59)")]
     public bool UnitRemoveAbility(unit? whichUnit, int abilityId)
     {
         // A spell's buff by its id: true, and it ends with its effect at once (game-facts, 11-03, probe buffs-probe: a slowed footman's speed came back
@@ -195,8 +195,8 @@ public sealed partial class GameNatives
     /// lacks both. A unit's own abilities are at level 1, Attack and Move too; a hero's skills it hasn't learned it lacks
     /// (probe abilities).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities (11-08)).</remarks>
-    [Native(Level.Exact, Fact = AbilitiesProbe)]
+    /// <remarks>Close: AIat reads 0 in the game on a carrier of AItc, whose code it is, and 1 here (facts check 11-28, Spells-17).</remarks>
+    [Native(Level.Close, Fact = AbilitiesProbe, Reason = "AIat reads 0 in the game on a carrier of AItc, whose code it is, and 1 here (facts check 11-28, Spells-17)")]
     public int GetUnitAbilityLevel(unit? whichUnit, int abilcode) =>
         (Find(whichUnit, abilcode) ?? whichUnit?.Abilities.Find(a => a.Type.Text(AbilityCode) is { Length: 4 } code && Code(code) == abilcode))?.Level
         ?? (whichUnit?.Buffs.Any(b => b.Id == abilcode) == true ? 1 : 0);

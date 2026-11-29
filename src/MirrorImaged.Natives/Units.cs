@@ -135,8 +135,8 @@ public sealed partial class GameNatives
     /// dead, life 0 and unpaused, gives its food back and gets undefend (852056) twice for each Defend if it lived, once
     /// if dead (probe units-more).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Units: probes units-more and units-more-2 (11-08); facts, Units: probe units (11-08)).</remarks>
-    [Native(Level.Exact, Fact = MoreProbe + "; " + UnitsProbe)]
+    /// <remarks>Close: A hero removed with items fires a drop event for each after the call; here none fires (facts check 11-28, Units-8).</remarks>
+    [Native(Level.Close, Fact = MoreProbe + "; " + UnitsProbe, Reason = "A hero removed with items fires a drop event for each after the call; here none fires (facts check 11-28, Units-8)")]
     public void RemoveUnit(unit? whichUnit)
     {
         if (whichUnit is null || whichUnit.Removed) return;
@@ -282,8 +282,8 @@ public sealed partial class GameNatives
     /// one the map's balance set leaves out; "Default string" for anything else, a buff's and a destructable's name too,
     /// as the units probe and the facts' "Object data" read them. Not the name BlzSetUnitName gives one unit.
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Units: probe units (11-08); facts, The game's data: probes data-objects and data-sets-melee; game-facts.md, Object data: GetObjectName (10-18)).</remarks>
-    [Native(Level.Exact, Fact = UnitsProbe + "; facts, The game's data: probes data-objects and data-sets-melee; game-facts.md, Object data: GetObjectName (10-18)")]
+    /// <remarks>Close: The unit type fapo reads Apothecary in the game on a custom_v1 map and Default string here (facts check 11-28, ObjData-27).</remarks>
+    [Native(Level.Close, Fact = UnitsProbe + "; facts, The game's data: probes data-objects and data-sets-melee; game-facts.md, Object data: GetObjectName (10-18)", Reason = "The unit type fapo reads Apothecary in the game on a custom_v1 map and Default string here (facts check 11-28, ObjData-27)")]
     public string? GetObjectName(int objectId) => Data.Name(objectId) ?? "Default string";
 
     /// <summary>The name BlzSetUnitName gave the unit, else its type's: a hero's type name, not its proper name (facts, Units).</summary>

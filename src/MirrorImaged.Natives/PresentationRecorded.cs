@@ -1,16 +1,16 @@
 namespace MirrorImaged.Natives;
 
-// What the game draws and nothing reads back (the facts; game-facts.md, Presentation): floating text, weather, images, splats, minimap icons, cinematics, animations and indicators. Recorded: kept by their handles, not simulated.
+// What the game draws and nothing reads back (the facts; game-facts.md, Presentation): floating text, weather, images, splats, minimap icons, cinematics, animations and indicators. Recorded: kept by their handles, not simulated. Close where a map can read their ids back (facts check 11-28), their calls still kept (KeepCalls).
 public sealed partial class GameNatives
 {
     /// <summary>Makes a floating text handle; nothing is drawn.</summary>
-    /// <remarks>Recorded: Floating text is drawn on the screen; no native reads it back.</remarks>
-    [Native(Level.Recorded, Reason = "Floating text is drawn on the screen; no native reads it back")]
+    /// <remarks>Close: Text tag ids count down from 9999 in the game and take no handle id; here each takes a new one (facts check 11-28, Handles-12 and Present-42).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "Text tag ids count down from 9999 in the game and take no handle id; here each takes a new one (facts check 11-28, Handles-12 and Present-42)")]
     public texttag? CreateTextTag() => Make(new texttag());
 
     /// <summary>Changes nothing; the handle is not destroyed.</summary>
-    /// <remarks>Recorded: Floating text is drawn on the screen; no native reads it back.</remarks>
-    [Native(Level.Recorded, Reason = "Floating text is drawn on the screen; no native reads it back")]
+    /// <remarks>Close: The game gives the last destroyed tag's id to the next one made; here no id comes back (facts check 11-28, Present-42 and Present-43).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "The game gives the last destroyed tag's id to the next one made; here no id comes back (facts check 11-28, Present-42 and Present-43)")]
     public void DestroyTextTag(texttag? t) { }
 
     /// <summary>Changes nothing; the age is not kept.</summary>
@@ -29,8 +29,8 @@ public sealed partial class GameNatives
     public void SetTextTagFadepoint(texttag? t, float fadepoint) { }
 
     /// <summary>Changes nothing; the lifespan is not kept.</summary>
-    /// <remarks>Recorded: Floating text is drawn on the screen; no native reads it back.</remarks>
-    [Native(Level.Recorded, Reason = "Floating text is drawn on the screen; no native reads it back")]
+    /// <remarks>Close: The game frees a tag's id when its lifespan ends; here it is never freed (facts check 11-28, Handles-12 and Present-43).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "The game frees a tag's id when its lifespan ends; here it is never freed (facts check 11-28, Handles-12 and Present-43)")]
     public void SetTextTagLifespan(texttag? t, float lifespan) { }
 
     /// <summary>Changes nothing; the flag is not kept.</summary>
@@ -69,8 +69,8 @@ public sealed partial class GameNatives
     public void SetTextTagVisibility(texttag? t, bool flag) { }
 
     /// <summary>Makes a weather handle; no weather is drawn.</summary>
-    /// <remarks>Recorded: Weather is drawn over a rect; no native reads it back.</remarks>
-    [Native(Level.Recorded, Reason = "Weather is drawn over a rect; no native reads it back")]
+    /// <remarks>Close: An unknown id gives handle id -1 in the game, and weather ids count from 1; here each is a new handle id (facts check 11-28, Handles-5, Present-33 and Present-34).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "An unknown id gives handle id -1 in the game, and weather ids count from 1; here each is a new handle id (facts check 11-28, Handles-5, Present-33 and Present-34)")]
     public weathereffect? AddWeatherEffect(rect? where, int effectID) => Make(new weathereffect());
 
     /// <summary>Changes nothing; no weather is switched.</summary>
@@ -84,13 +84,13 @@ public sealed partial class GameNatives
     public void RemoveWeatherEffect(weathereffect? whichEffect) { }
 
     /// <summary>Makes an image handle; nothing is drawn.</summary>
-    /// <remarks>Recorded: Images and ubersplats are drawn on the ground; no native reads them back.</remarks>
-    [Native(Level.Recorded, Reason = "Images and ubersplats are drawn on the ground; no native reads them back")]
+    /// <remarks>Close: A file that is missing gives id -1 in the game, and image ids are its own small series; here each is a new handle id (facts check 11-28, Handles-4 and Handles-11).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "A file that is missing gives id -1 in the game, and image ids are its own small series; here each is a new handle id (facts check 11-28, Handles-4 and Handles-11)")]
     public image? CreateImage(string? file, float sizeX, float sizeY, float sizeZ, float posX, float posY, float posZ, float originX, float originY, float originZ, int imageType) => Make(new image());
 
     /// <summary>Changes nothing; the handle is not destroyed.</summary>
-    /// <remarks>Recorded: Images and ubersplats are drawn on the ground; no native reads them back.</remarks>
-    [Native(Level.Recorded, Reason = "Images and ubersplats are drawn on the ground; no native reads them back")]
+    /// <remarks>Close: The game gives a destroyed image's id to the next one made; here no id comes back (facts check 11-28, Handles-11).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "The game gives a destroyed image's id to the next one made; here no id comes back (facts check 11-28, Handles-11)")]
     public void DestroyImage(image? whichImage) { }
 
     /// <summary>Changes nothing; the flag is not kept.</summary>
@@ -169,8 +169,8 @@ public sealed partial class GameNatives
     public void SetUbersplatRenderAlways(ubersplat? whichSplat, bool flag) { }
 
     /// <summary>Makes an icon handle; nothing is drawn.</summary>
-    /// <remarks>Recorded: The minimap is drawn on the screen; no native reads its icons or pings back.</remarks>
-    [Native(Level.Recorded, Reason = "The minimap is drawn on the screen; no native reads its icons or pings back")]
+    /// <remarks>Close: Icon ids count from 1 in the game; here each is a new handle id (facts check 11-28, Handles-6).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "Icon ids count from 1 in the game; here each is a new handle id (facts check 11-28, Handles-6)")]
     public minimapicon? CreateMinimapIcon(float x, float y, int red, int green, int blue, string? pingPath, fogstate? fogVisibility) => Make(new minimapicon());
 
     /// <summary>Makes an icon handle; nothing is drawn.</summary>

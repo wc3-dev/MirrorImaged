@@ -330,7 +330,7 @@ public sealed partial class GameNatives
     public bool HeroGlowIsAllowedOnUnit(unit? whichUnit) => whichUnit is not null && !_noGlow.Contains(whichUnit);
 
     /// <summary>Answers true; the minimap is not drawn.</summary>
-    /// <remarks>Recorded: The minimap's terrain picture is drawn; no native reads it back.</remarks>
-    [Native(Level.Recorded, Reason = "The minimap's terrain picture is drawn; no native reads it back")]
+    /// <remarks>Close: The game answers false for a missing file; here true for any (facts check 11-28, Init-2).</remarks>
+    [Native(Level.Close, KeepCalls = true, Reason = "The game answers false for a missing file; here true for any (facts check 11-28, Init-2)")]
     public bool BlzChangeMinimapTerrainTex(string? texFile) => true;
 }

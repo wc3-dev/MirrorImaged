@@ -135,8 +135,8 @@ public sealed partial class GameNatives
     /// Whether it is a hero skill and whether it checks its requirements, from the data, and whether an item carries it:
     /// false for one added to a unit (probe abilities-fields; game-facts: true on Claws of Attack's carrier, W2-3's).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probes abilities-fields, abilities-columns and abilities-sets (11-08); game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02)).</remarks>
-    [Native(Level.Exact, Fact = FieldsProbe + "; game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02)")]
+    /// <remarks>Close: ABILITY_BF_ITEM_ABILITY is true in the game for an ability a carried item gives and false here (facts check 11-28, Spells-17).</remarks>
+    [Native(Level.Close, Fact = FieldsProbe + "; game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02)", Reason = "ABILITY_BF_ITEM_ABILITY is true in the game for an ability a carried item gives and false here (facts check 11-28, Spells-17)")]
     public bool BlzGetAbilityBooleanField(ability? whichAbility, abilitybooleanfield? whichField) =>
         whichAbility is { } a && whichField is { } f && Declares(f)
         && (a.Sets.TryGetValue((f.Id, -1), out var set) ? (bool)set : f.Id != ItemAbility && a.Type.Integer(f.Id) != 0);
@@ -178,13 +178,13 @@ public sealed partial class GameNatives
     /// The level's value (from 0); 0 outside the ability's levels, for a field of another kind, and where the column holds
     /// another type for this ability (Blizzard's waves read as a real) (probes abilities-fields and abilities-columns).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probes abilities-fields, abilities-columns and abilities-sets (11-08)).</remarks>
-    [Native(Level.Exact, Fact = FieldsProbe)]
+    /// <remarks>Close: Water Elemental's summoned unit type reads 0 in the game after a refused set; here it reads hwat when not set, and any value set (facts check 11-28, Spells-80).</remarks>
+    [Native(Level.Close, Fact = FieldsProbe, Reason = "Water Elemental's summoned unit type reads 0 in the game after a refused set; here it reads hwat when not set, and any value set (facts check 11-28, Spells-80)")]
     public int BlzGetAbilityIntegerLevelField(ability? whichAbility, abilityintegerlevelfield? whichField, int level) => Read(whichAbility, whichField, level, 0);
 
     /// <summary>Sets the level's value for this ability, the column then holding an integer; false outside its levels (probes abilities-fields and abilities-columns).</summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probes abilities-fields, abilities-columns and abilities-sets (11-08)).</remarks>
-    [Native(Level.Exact, Fact = FieldsProbe)]
+    /// <remarks>Close: The game refuses Water Elemental's summoned unit type set to zzzz; here it is set (facts check 11-28, Spells-80).</remarks>
+    [Native(Level.Close, Fact = FieldsProbe, Reason = "The game refuses Water Elemental's summoned unit type set to zzzz; here it is set (facts check 11-28, Spells-80)")]
     public bool BlzSetAbilityIntegerLevelField(ability? whichAbility, abilityintegerlevelfield? whichField, int level, int value) => Write(whichAbility, whichField, level, value);
 
     /// <summary>The level's value (from 0), as the integer one reads it; 0 outside the ability's levels, for a field of another kind, and where the column holds another type.</summary>

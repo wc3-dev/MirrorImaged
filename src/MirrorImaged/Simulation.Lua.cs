@@ -21,7 +21,7 @@ public sealed partial class Simulation
         if (native.GetCustomAttribute<NativeAttribute>()!.Level == Level.Missing || _treatAsMissing.Contains(native.Name))
             return _ => throw new MissingNativeException(native.Name);
         var parameters = native.GetParameters();
-        var recorded = native.GetCustomAttribute<NativeAttribute>()!.Level == Level.Recorded;
+        var recorded = native.GetCustomAttribute<NativeAttribute>() is { Level: Level.Recorded } or { KeepCalls: true };
         return args =>
         {
             var values = new object?[parameters.Length];

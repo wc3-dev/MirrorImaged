@@ -35,8 +35,8 @@ public sealed partial class GameNatives
     public string? AbilityId2String(int abilityId) => Name(abilityId);
 
     /// <summary>The id of a named order (any case), 0 for a name the game doesn't give an order (probe orders-table: 373 names).</summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Orders: probe orders-table (11-15); game-facts.md, Orders and events: OrderId2String (10-15, 11-03)).</remarks>
-    [Native(Level.Exact, Fact = "facts, Orders: probe orders-table (11-15); game-facts.md, Orders and events: OrderId2String (10-15, 11-03)")]
+    /// <remarks>Close: OrderId("challengingcall") is 852520 in the game, as taunt is, and 0 here (facts check 11-28, Orders-94).</remarks>
+    [Native(Level.Close, Fact = "facts, Orders: probe orders-table (11-15); game-facts.md, Orders and events: OrderId2String (10-15, 11-03)", Reason = "OrderId(\"challengingcall\") is 852520 in the game, as taunt is, and 0 here (facts check 11-28, Orders-94)")]
     public int OrderId(string? orderIdString) => orderIdString is null ? 0 : OrderIds.GetValueOrDefault(orderIdString);
 
     /// <summary>The name of an order id; "" for an id with none (852008, 851974), also an id of a unit.</summary>

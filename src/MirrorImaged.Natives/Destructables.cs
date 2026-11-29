@@ -358,8 +358,8 @@ public sealed partial class GameNatives
     /// The most life is rounded to a whole number, halves away from 0 (80.5 is 81), and may be 0 or below; the life
     /// keeps its share of it, at least 0, and nothing dies.
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Destructables: probe destructables (11-08); game-facts.md, Units: SetDestructableMaxLife (11-02)).</remarks>
-    [Native(Level.Exact, Fact = Destructables + "; game-facts.md, Units: SetDestructableMaxLife (11-02)")]
+    /// <remarks>Close: 20 of 50 set to 80.5 reads 32 of 81 in the game and 32.4 here (facts check 11-28, Units-129).</remarks>
+    [Native(Level.Close, Fact = Destructables + "; game-facts.md, Units: SetDestructableMaxLife (11-02)", Reason = "20 of 50 set to 80.5 reads 32 of 81 in the game and 32.4 here (facts check 11-28, Units-129)")]
     public void SetDestructableMaxLife(destructable? d, float max)
     {
         if (d is null) return;
@@ -372,8 +372,8 @@ public sealed partial class GameNatives
     /// Brings a dead one back with <paramref name="life"/> from 0.5 up to its most, 0 giving the most; a living one is
     /// left as it is. Its death registrations still hold. Birth changes how it is drawn, which isn't simulated.
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Destructables: probe destructables (11-08); game-facts.md, Units: DestructableRestoreLife (11-02)).</remarks>
-    [Native(Level.Exact, Fact = Destructables + "; game-facts.md, Units: DestructableRestoreLife (11-02)")]
+    /// <remarks>Close: With birth a bridge's deck rises over about 7 s, which GetLocationZ reads; here birth changes nothing (facts check 11-28, Units-40).</remarks>
+    [Native(Level.Close, Fact = Destructables + "; game-facts.md, Units: DestructableRestoreLife (11-02)", Reason = "With birth a bridge's deck rises over about 7 s, which GetLocationZ reads; here birth changes nothing (facts check 11-28, Units-40)")]
     public void DestructableRestoreLife(destructable? d, float life, bool birth)
     {
         if (d is { Dead: true }) Live(d, life == 0 ? d.MaxLife : Math.Min(Math.Max(life, 0.5f), d.MaxLife));
