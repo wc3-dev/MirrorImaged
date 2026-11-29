@@ -10,9 +10,7 @@ dotnet tool install --global MirrorImaged.Cli
 mirror coverage
 ```
 
-`mirror coverage` prints how many of the game's natives are at each [trust level](trust-levels.md) and which are Missing. Until the
-package is published, build it from the repository with `dotnet pack src/MirrorImaged.Cli` and install it from the folder with
-`--add-source`.
+`mirror coverage` prints how many of the game's natives are at each [trust level](trust-levels.md) and which are Missing.
 
 ### Where the game is
 

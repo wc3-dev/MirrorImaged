@@ -81,15 +81,15 @@ public sealed partial class GameNatives
 
     /// <summary>
     /// The player's living units but structures, hidden and paused ones too, and one removed until it is gone (probe
-    /// units-more). <paramref name="includeIncomplete"/> is not read: a unit still in training isn't counted, as it isn't made yet.
+    /// units-more). <paramref name="includeIncomplete"/> is not read.
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Units: probes units-more and units-more-2 (11-08)).</remarks>
-    [Native(Level.Exact, Fact = MoreProbe)]
+    /// <remarks>Close: includeIncomplete is not read: with true the game counts the units queued in training too (7 where 5 stood and two were queued), and here they are not counted (probe units-scores; facts check 11-28, Trust-17).</remarks>
+    [Native(Level.Close, Fact = MoreProbe, Reason = "includeIncomplete is not read: with true the game counts the units queued in training too (7 where 5 stood and two were queued), and here they are not counted (probe units-scores; facts check 11-28, Trust-17)")]
     public int GetPlayerUnitCount(player? whichPlayer, bool includeIncomplete) => Count(whichPlayer, structures: false);
 
-    /// <summary>The player's living structures, as GetPlayerUnitCount counts units (probe units-more).</summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Units: probes units-more and units-more-2 (11-08)).</remarks>
-    [Native(Level.Exact, Fact = MoreProbe)]
+    /// <summary>The player's living structures, as GetPlayerUnitCount counts units (probe units-more). <paramref name="includeIncomplete"/> is not read.</summary>
+    /// <remarks>Close: includeIncomplete is not read: a structure under construction counts with true, as in the game (probe units-scores), and with false too, where the game's answer is not measured.</remarks>
+    [Native(Level.Close, Fact = MoreProbe, Reason = "includeIncomplete is not read: a structure under construction counts with true, as in the game (probe units-scores), and with false too, where the game's answer is not measured")]
     public int GetPlayerStructureCount(player? whichPlayer, bool includeIncomplete) => Count(whichPlayer, structures: true);
 
     int Count(player? p, bool structures) =>
@@ -97,10 +97,10 @@ public sealed partial class GameNatives
 
     /// <summary>
     /// The player's living units of the type UnitId names, with the types it upgrades to when asked (townhall counts a
-    /// keep and a castle), as GetPlayerUnitCount counts them (probe units-more).
+    /// keep and a castle), as GetPlayerUnitCount counts them (probe units-more). <paramref name="includeIncomplete"/> is not read.
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Units: probes units-more and units-more-2 (11-08)).</remarks>
-    [Native(Level.Exact, Fact = MoreProbe)]
+    /// <remarks>Close: includeIncomplete is not read: a building under construction always counts and a unit in training never does; the game's answers for them are not measured.</remarks>
+    [Native(Level.Close, Fact = MoreProbe, Reason = "includeIncomplete is not read: a building under construction always counts and a unit in training never does; the game's answers for them are not measured")]
     public int GetPlayerTypedUnitCount(player? whichPlayer, string? unitName, bool includeIncomplete, bool includeUpgrades) =>
         Typed(whichPlayer, UnitId(unitName), includeUpgrades);
 

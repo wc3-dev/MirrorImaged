@@ -25,7 +25,7 @@ Every native in `common.j` and `common.ai` has a level. A level is about the nat
 
 | Level    | Meaning                                                 | Count | Share                      |
 | -------- | ------------------------------------------------------- | ----- | -------------------------- |
-| Exact    | Matches the game on every case a probe measured         | 445   | `█████░░░░░░░░░░░░░░░` 24% |
-| Close    | A documented model, not fully measured                  | 1,042 | `███████████░░░░░░░░░` 57% |
+| Exact    | Matches the game on every case a probe measured         | 442   | `█████░░░░░░░░░░░░░░░` 24% |
+| Close    | A documented model, not fully measured                  | 1,045 | `███████████░░░░░░░░░` 57% |
 | Recorded | Changes nothing a map can read back; the call is logged | 348   | `████░░░░░░░░░░░░░░░░` 19% |
 | Missing  | Stops the run with the native's name                    | 0     | `░░░░░░░░░░░░░░░░░░░░` 0%  |
