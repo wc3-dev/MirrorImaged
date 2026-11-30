@@ -12,9 +12,9 @@ public sealed class PlacementTests : IDisposable
     static Dictionary<string, string> Values(string pairs) =>
         pairs.Split(';', StringSplitOptions.TrimEntries).Select(pair => pair.Split('=', 2)).ToDictionary(pair => pair[0], pair => pair[1]);
 
-    static StandardData Standard()
+    static StandardData Standard(float necropolisArea = 960)
     {
-        const string All = "hhou,hbar,htow,otrb,uzig,unpl";
+        const string All = "hhou,hbar,htow,otrb,uzig,usep,unpl";
         var data = new StandardData()
             .Add(ObjectKind.Unit, "hpea", Values($"unam=Peasant;uhpm=220;umvs=190;umvt=foot;ubui={All};uaen=0;ucol=16"))
             .Add(ObjectKind.Unit, "Hpal", Values("unam=Paladin;uhpm=100;umvs=270;umvt=foot;ubui=hhou;uaen=0;ucol=32;ustr=20;uagi=10;uint=10;uabi=AInv"))
@@ -29,23 +29,26 @@ public sealed class PlacementTests : IDisposable
                 .Footprints[texture] = new Footprint(cells, cells, [.. Enumerable.Repeat(true, cells * cells)]);
         Building("hhou", "4x4SimpleSolid.tga", 4, "ufma=6");
         Building("otrb", "6x6SimpleSolid.tga", 6, "ufma=10");
-        Building("uzig", "6x6SimpleSolid.tga", 6, "upar=blighted");
+        Building("uzig", "6x6SimpleSolid.tga", 6, "upar=blighted;uabi=Abgs");
         Building("hbar", "12x12Simple.tga", 12, "ufma=0");
+        Building("usep", "Crypt.tga", 12, "upar=blighted");
         Building("htow", "16x16Simple.tga", 16, "uabi=Argl");
         Building("unpl", "UndeadNecropolis.tga", 16, "uabi=Abgl");
         Building("ngol", "16x16Goldmine.tga", 16, "uabi=Agld");
         foreach (var (id, column, ability) in new[] { ("Ircd", "DataA", "AIrc"), ("irc2", "DataB", "AIrc") })
             data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "unreal", false, [Ids.Of(ability)]));
         data.Add(ObjectKind.Ability, "AIrc", Values("alev=1;Ircd:1=7;irc2:1=500")).Add(ObjectKind.Ability, "AInv", Values("code=AInv;alev=1"));
-        foreach (var (id, column) in new[] { ("aare", "Area"), ("adur", "Dur"), ("Bgl1", "DataA") })
+        foreach (var (id, column) in new[] { ("aare", "Area"), ("adur", "Dur") })
             data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "unreal", false, []));
+        data.Add(ObjectKind.Ability, "Bgl1", new Field("DataA", PerLevel.Column, -1, "unreal", false, [Ids.Of("Abgl"), Ids.Of("Abgs")]));
         data.Add(ObjectKind.Ability, "Agld", Values("code=Agld;alev=1")).Add(ObjectKind.Ability, "Argl", Values("code=Artn;alev=1"))
-            .Add(ObjectKind.Ability, "Abgl", Values("code=Abli;alev=1;aare:1=960;adur:1=0.08;Bgl1:1=64"));
+            .Add(ObjectKind.Ability, "Abgl", Values(FormattableString.Invariant($"code=Abli;alev=1;aare:1={necropolisArea};adur:1=0.08;Bgl1:1=64")))
+            .Add(ObjectKind.Ability, "Abgs", Values("code=Abli;alev=1;aare:1=768;adur:1=0.08;Bgl1:1=64"));
         data.PathingSizes["4x4Default.tga"] = (4, 4);
         return data;
     }
 
-    List<string> Run(string main, double seconds = 0.5)
+    List<string> Run(string main, double seconds = 0.5, float area = 960, Action<Simulation>? after = null)
     {
         using var simulation = Simulation.Load(_maps.Build($$"""
             local p, e, neutral = Player(0), Player(1), Player(PLAYER_NEUTRAL_PASSIVE)
@@ -72,8 +75,9 @@ public sealed class PlacementTests : IDisposable
                 worker = make("hpea", -1900, -1900)
             {{main}}
             end
-            """), "", data: Standard());
+            """), "", data: Standard(area));
         simulation.Advance(TimeSpan.FromSeconds(seconds));
+        after?.Invoke(simulation);
         return [.. simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..])];
     }
 
@@ -330,6 +334,127 @@ public sealed class PlacementTests : IDisposable
             print(tostring(BlzQueueBuildOrderById(worker, FourCC("hhou"), 0, 0)) .. " " .. tostring(BlzQueuePointOrderById(worker, 851986, -1000, -1900)))
             TimerStart(CreateTimer(), 1, false, function() print(tostring(GetUnitCurrentOrder(worker) == 851986) .. " " .. state()) end)
             """, 2));
+
+    // Probe units-blight-growth: the Necropolis half a tile from its corner, as there; the Crypts on both sides of its reach, along the
+    // axis, the diagonal and past the place (256, 576; its farthest cell 867 away) one was built at in a replay of a played game
+    [Fact]
+    public void A_crypt_is_taken_out_to_the_blight_a_necropolis_grows_and_refused_just_past_it() =>
+        Assert.Equal(["tf tf ttf"], Run("""
+            local hall = make("unpl", -64, -64)
+            local function crypt(dx, dy) return ask("usep", GetUnitX(hall) + dx, GetUnitY(hall) + dy) end
+            TimerStart(CreateTimer(), 2.6, false, function()
+                print(crypt(896, 0) .. crypt(960, 0) .. " " .. crypt(512, 512) .. crypt(576, 576)
+                    .. " " .. crypt(256, 576) .. crypt(256, 768) .. crypt(256, 832))
+            end)
+            """, 3));
+
+    // Probe units-blight-growth: a corner at once, then a ring of 128 each 0.16 s, from the second (0.16 s in) to the eighth (1.12 s)
+    [Fact]
+    public void A_necropolis_s_blight_grows_ring_by_ring() =>
+        Assert.Equal(["0.00 176", "0.10 176", "0.20 432", "0.40 560", "1.10 1072", "1.20 1200", "5.00 1200"], Run("""
+            make("unpl", -64, -64)
+            local function reach()
+                local last
+                for at = 16, 1408, 32 do if IsPointBlighted(-64 - at, -48) then last = at end end
+                return last
+            end
+            print("0.00 " .. reach())
+            for _, t in ipairs({ 0.1, 0.2, 0.4, 1.1, 1.2, 5 }) do
+                TimerStart(CreateTimer(), t, false, function() print(string.format("%.2f ", t) .. reach()) end)
+            end
+            """, 6));
+
+    // Probe units-blight-growth: a Ziggurat's smaller area (Abgs, 768) ends at six tiles, and a Necropolis being built has no blight
+    // until it is done
+    [Fact]
+    public void A_ziggurat_s_blight_ends_at_six_tiles_and_a_built_necropolis_s_starts_when_it_is_done() =>
+        Assert.Equal(["912 848", "none", "true"], Run("""
+            local z = make("uzig", 1120, 1120)
+            local function reach(sign)
+                local last
+                for at = 16, 1200, 32 do if IsPointBlighted(GetUnitX(z) + sign * at, GetUnitY(z) + 16) then last = at end end
+                return last
+            end
+            TimerStart(CreateTimer(), 2, false, function() print(reach(1) .. " " .. reach(-1)) end)
+            local w, b = make("hpea", -1500, -1300), nil
+            local t = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_CONSTRUCT_START, nil)
+            TriggerAddAction(t, function() b = GetConstructingStructure() end)
+            IssueBuildOrder(w, "unpl", -1408, -1408)
+            TimerStart(CreateTimer(), 4, false, function()
+                print(IsPointBlighted(GetUnitX(b), GetUnitY(b)) and "blight" or "none")
+                UnitSetConstructionProgress(b, 100)
+                print(IsPointBlighted(GetUnitX(b), GetUnitY(b)))
+            end)
+            """, 5));
+
+    // How many of the map's cells differ from the rule written out over all of them: a cell has blight when a corner of its tile is within
+    // the ring and 0.35 of the middle corner (mx and my, in tiles)
+    const string AgainstTheRule = """
+            local function differ(mx, my, ring)
+                local wrong, reach = 0, (ring + 0.35) * (ring + 0.35)
+                for x = -2032, 2032, 32 do
+                    for y = -2032, 2032, 32 do
+                        local tx, ty, want = math.floor(x / 128) - mx, math.floor(y / 128) - my, false
+                        for i = tx, tx + 1 do
+                            for j = ty, ty + 1 do if i * i + j * j <= reach then want = true end end
+                        end
+                        if IsPointBlighted(x, y) ~= want then wrong = wrong + 1 end
+                    end
+                end
+                return wrong
+            end
+
+        """;
+
+    // By the map's right and bottom edges (2048 and -2048), where most of each ring is off the map: the same cells at the same times
+    [Theory]
+    [InlineData(960, 8)]
+    [InlineData(3000, 23)]
+    [InlineData(99999, 781)]
+    public void Blight_near_the_map_s_edge_grows_as_the_rule_says_at_every_ring(float area, int rings) =>
+        Assert.Equal(["0 0", "0 0 0 0 0 0 0 0"], Run(AgainstTheRule + $$"""
+            make("unpl", 1728, -1728)
+            local mx, my, s = 14, -14, ""
+            print(differ(mx, my, 0) .. " " .. (IsPointBlighted(1728, -1728) and 0 or 1))
+            -- In the middle of the time of rings 2, 3, 5, 8, 9, 20, 30 and 44 (a ring each 162 steps from ring 2, 162 steps in)
+            for _, ring in ipairs({ 2, 3, 5, 8, 9, 20, 30, 44 }) do
+                TimerStart(CreateTimer(), ((ring - 1) * 162 + 80) / 1024, false, function()
+                    s = s .. (s == "" and "" or " ") .. differ(mx, my, math.min(ring, {{rings}}))
+                    if ring == 44 then print(s) end
+                end)
+            end
+            """, 8, area));
+
+    // An area far larger than the map: it all has blight when the ring of its last corner comes, and growth schedules no ring after it and
+    // looks at each of the 33 by 33 corners once and at each ring's rows. The middle is 16 tiles from each edge: the last corner is 22.6
+    // away, so ring 23 is the last, 22 rings of 162 steps in
+    [Fact]
+    public void A_huge_area_costs_no_more_than_covering_the_map() =>
+        Assert.Equal(["16384"], Run("""
+            make("unpl", 0, 0)
+            TimerStart(CreateTimer(), 22 * 162 / 1024 + 0.01, false, function()
+                local n = 0
+                for x = -2032, 2032, 32 do for y = -2032, 2032, 32 do if IsPointBlighted(x, y) then n = n + 1 end end end
+                print(n)
+            end)
+            """, 5, 99999, simulation =>
+        {
+            Assert.Equal(22, simulation.Natives.BlightRings);
+            Assert.InRange(simulation.Natives.BlightLooked, 33 * 33, 33 * 33 + 23 * 33);
+        }));
+
+    // The last rings still blight again what was cleared after every tile had blight and before the last corner's ring
+    [Fact]
+    public void The_last_rings_blight_again_what_was_cleared_before_them() =>
+        Assert.Equal(["false", "true"], Run("""
+            make("unpl", 0, 0)
+            TimerStart(CreateTimer(), (21 * 162 + 80) / 1024, false, function()
+                SetBlightRect(p, Rect(1920, 1920, 2047, 2047), false)
+                print(IsPointBlighted(2032, 2032))
+            end)
+            TimerStart(CreateTimer(), (22 * 162 + 80) / 1024, false, function() print(IsPointBlighted(2032, 2032)) end)
+            """, 5, 99999));
 
     // game-facts, Terrain changes: probe of 11-09 (about 800 out within 5 s); probe units-build-reach (a crypt 550 away refused at once)
     [Fact]

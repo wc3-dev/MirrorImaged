@@ -160,21 +160,103 @@ public sealed partial class GameNatives
         SetPlayerState(by, Convert<playerstate>(Lumber), by.States[Lumber] + lumber);
     }
 
-    // A building with Blight Growth blights the ability's area round it, as far as SetBlight reaches for that radius, once the growth has
-    // had its time: the data's step (64) each of its durations (0.08 s), 1.2 s for a Necropolis, whose blight was about 800 out within 5 s
-    // in the game (game-facts, Terrain changes: probe of 11-09). A building being made begins when it is done.
-    // shortcut: the area comes at once at the end, not ring by ring, and Blight Dispel does nothing; revisit when a probe times them
+    // Blight Growth (probe units-blight-growth): the corner of the 128 grid nearest the building, a half away from 0, is blighted at once,
+    // and from there the corners within a radius that grows a tile (128) at a time, each corner with the four tiles round it. The radius is
+    // two tiles after the time of one and one more each time after (the data's step, 64, takes its duration, 0.08 s cut to whole steps of
+    // the clock, so 162 steps a tile: the times the rings were read at leave 161 to 163), up to
+    // the data's area in whole tiles (960 is 8, 768 is 6), and takes 0.35 of a tile past them: every cell of the four shapes measured.
+    // It starts when a building that is made is done. Close: areas other than 960 and 768 aren't measured, and some corners of the first
+    // ring came up to 0.2 s later in the game.
+    // shortcut: Blight Dispel does nothing; revisit when a probe measures it
+    const int Tile = 128;
+    const float PastTheRing = 0.35f;
+    bool _laying; // a worker's building entering the world, whose growth waits until it is done
+
+    static float NearestTile(float at) => MathF.Round(at / Tile, MidpointRounding.AwayFromZero) * Tile;
+
+    // What growth has scheduled and looked at, so a test can hold its cost down: rings, and rows and corners
+    internal int BlightRings;
+    internal long BlightLooked;
+
     void GrowBlight(unit building)
     {
+        if (_laying) return;
         foreach (var a in building.Abilities.Where(a => BlightGrowth.Contains(a.Type.BaseId)))
         {
             var (area, step, every) = (TagValue(a.Type, "Area1"), TagValue(a.Type, "DataA1"), TagValue(a.Type, "Dur1"));
             if (area <= 0) continue;
-            var seconds = step > 0 ? MathF.Ceiling(area / step) * every : 0;
-            _game.At(_game.Step + Math.Max(1, Game.Steps(seconds)), () =>
+            var (x, y) = (NearestTile(building.X), NearestTile(building.Y));
+            if (MapCorners(x, y) is not { } map) return;
+            // No further than the last corner that touches the map, however large the area
+            double far = Math.Max(Math.Abs((double)map.Left), Math.Abs((double)map.Right)), up = Math.Max(Math.Abs((double)map.Bottom), Math.Abs((double)map.Top));
+            var reach = Math.Ceiling(Math.Sqrt(far * far + up * up));
+            var tiles = (int)Math.Min(NearestTile(area) / Tile, reach);
+            BlightCorners(x, y, -1, 0, map);
+            var ring = step > 0 ? (long)Math.Clamp(Tile / step * MathF.Floor(every * Game.StepsPerSecond), 0, 1 << 30) : 0;
+            for (int k = 1, last = 0; last < tiles; k++)
             {
-                if (!building.Dead && !building.Removed && !building.Constructing) SetBlight(building.Owner, building.X, building.Y, area, true);
-            });
+                var (from, to) = (last, Math.Min(k + 1, tiles));
+                BlightRings++;
+                _game.At(_game.Step + Math.Max(1, k * ring), () =>
+                {
+                    if (!building.Dead && !building.Removed) BlightCorners(x, y, from, to, map);
+                });
+                last = to;
+            }
         }
+    }
+
+    // The corners, counted in tiles from the middle one, with a tile of theirs on the pathing grid; null on a map with no ground
+    (int Left, int Bottom, int Right, int Top)? MapCorners(float x, float y)
+    {
+        StartGrid();
+        if (Data.Terrain is not { } terrain || PathSize(terrain) is not var (width, height)) return null;
+        var (_, _, left, bottom) = terrain.Grid;
+        static int From(float edge, float middle) => (int)MathF.Floor((edge - middle) / Tile);
+        static int To(float edge, float middle) => (int)MathF.Ceiling((edge - middle) / Tile);
+        return (From(left, x), From(bottom, y), To(left + width * PathCell, x), To(bottom + height * PathCell, y));
+    }
+
+    // The corners on the map past one ring round the middle one (-1 for none), up to another, each with its four tiles: along each row,
+    // only those between the two rings
+    void BlightCorners(float x, float y, int past, int upTo, (int Left, int Bottom, int Right, int Top) map)
+    {
+        // The squared distances are whole numbers, so the rings' can be cut to whole ones
+        var inner = past < 0 ? -1 : (long)MathF.Floor((past + PastTheRing) * (past + PastTheRing));
+        var outer = (long)MathF.Floor((upTo + PastTheRing) * (upTo + PastTheRing));
+        for (var j = Math.Max(-upTo, map.Bottom); j <= Math.Min(upTo, map.Top); j++)
+        {
+            BlightLooked++;
+            var row = (long)j * j;
+            if (row > outer) continue;
+            var end = Root(outer - row);
+            if (row > inner) Corners(-end, end);
+            else
+            {
+                var start = Root(inner - row) + 1;
+                Corners(-end, -start);
+                Corners(start, end);
+            }
+
+            void Corners(int first, int final)
+            {
+                for (var i = Math.Max(first, map.Left); i <= Math.Min(final, map.Right); i++)
+                {
+                    BlightLooked++;
+                    for (var dx = -Tile; dx < Tile; dx += (int)Blighting)
+                        for (var dy = -Tile; dy < Tile; dy += (int)Blighting)
+                            Blighted(x + i * Tile + dx, y + j * Tile + dy, true);
+                }
+            }
+        }
+    }
+
+    // The largest whole number whose square is no more than the value
+    static int Root(long value)
+    {
+        var root = (long)Math.Sqrt(value);
+        while (root * root > value) root--;
+        while ((root + 1) * (root + 1) <= value) root++;
+        return (int)root;
     }
 }

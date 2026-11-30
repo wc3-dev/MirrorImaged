@@ -76,7 +76,11 @@ public sealed partial class GameNatives
         }
         // The cost is spent before the building enters the world, as a region's filter may kill the worker then
         (var paid, worker.Paid) = (worker.Paid, null);
-        if (Create(worker.Owner, id, x, y, 270, id) is not { } building)
+        _laying = true;
+        unit? made;
+        try { made = Create(worker.Owner, id, x, y, 270, id); }
+        finally { _laying = false; }
+        if (made is not { } building)
         {
             worker.Paid = paid;
             return false;
