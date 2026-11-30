@@ -163,14 +163,15 @@ public sealed partial class GameNatives
     // Blight Growth (probe units-blight-growth): the corner of the 128 grid nearest the building, a half away from 0, is blighted at once,
     // and from there the corners within a radius that grows a tile (128) at a time, each corner with the four tiles round it. The radius is
     // two tiles after the time of one and one more each time after (the data's step, 64, takes its duration, 0.08 s cut to whole steps of
-    // the clock, so 162 steps a tile: the times the rings were read at leave 161 to 163), up to
-    // the data's area in whole tiles (960 is 8, 768 is 6), and takes 0.35 of a tile past them: every cell of the four shapes measured.
-    // It starts when a building that is made is done. Close: areas other than 960 and 768 aren't measured, and some corners of the first
-    // ring came up to 0.2 s later in the game.
+    // the clock, so 162 steps a tile: the times the rings were read at leave 161 to 163), up to the data's area in whole tiles (960 is 8,
+    // 768 is 6), and takes 0.35 of a tile past them: every cell of the four shapes measured. It starts when a building that is made is
+    // done. Close: areas other than 960 and 768 aren't measured, and some corners of the first ring came up to 0.2 s later in the game.
     // shortcut: Blight Dispel does nothing; revisit when a probe measures it
     const int Tile = 128;
     const float PastTheRing = 0.35f;
-    bool _laying; // a worker's building entering the world, whose growth waits until it is done
+    // The buildings to grow blight made while a worker's building enters the world: its own waits until it is done, and the others, which
+    // a region's filter made, start once it is in
+    List<unit>? _laying;
 
     static float NearestTile(float at) => MathF.Round(at / Tile, MidpointRounding.AwayFromZero) * Tile;
 
@@ -180,7 +181,11 @@ public sealed partial class GameNatives
 
     void GrowBlight(unit building)
     {
-        if (_laying) return;
+        if (_laying is not null)
+        {
+            _laying.Add(building);
+            return;
+        }
         foreach (var a in building.Abilities.Where(a => BlightGrowth.Contains(a.Type.BaseId)))
         {
             var (area, step, every) = (TagValue(a.Type, "Area1"), TagValue(a.Type, "DataA1"), TagValue(a.Type, "Dur1"));

@@ -388,6 +388,25 @@ public sealed class PlacementTests : IDisposable
             end)
             """, 5));
 
+    // A region's filter runs as the worker's building enters the world: what it makes isn't the worker's, so its blight grows at once
+    [Fact]
+    public void A_necropolis_a_filter_makes_as_a_worker_s_enters_grows_its_blight_and_the_worker_s_waits() =>
+        Assert.Equal(["true", "false", "true"], Run("""
+            local made
+            local t, r = CreateTrigger(), CreateRegion()
+            RegionAddRect(r, Rect(-1100, -1100, -900, -900))
+            TriggerRegisterEnterRegion(t, r, Filter(function()
+                if not made and GetUnitTypeId(GetFilterUnit()) == FourCC("unpl") then made = make("unpl", 1152, 1152) end
+                return false
+            end))
+            IssueBuildOrder(make("hpea", -1500, -1000), "unpl", -1024, -1024)
+            TimerStart(CreateTimer(), 4, false, function()
+                print(made ~= nil and IsPointBlighted(1152, 1152))
+                print(IsPointBlighted(-1024, -1024))
+                print(IsPointBlighted(1152 + 1000, 1152) == false and IsPointBlighted(1152 - 1000, 1152))
+            end)
+            """, 5));
+
     // How many of the map's cells differ from the rule written out over all of them: a cell has blight when a corner of its tile is within
     // the ring and 0.35 of the middle corner (mx and my, in tiles)
     const string AgainstTheRule = """

@@ -76,10 +76,11 @@ public sealed partial class GameNatives
         }
         // The cost is spent before the building enters the world, as a region's filter may kill the worker then
         (var paid, worker.Paid) = (worker.Paid, null);
-        _laying = true;
+        List<unit> laying = _laying = [];
         unit? made;
         try { made = Create(worker.Owner, id, x, y, 270, id); }
-        finally { _laying = false; }
+        finally { _laying = null; }
+        foreach (var other in laying.Where(b => b != made)) GrowBlight(other);
         if (made is not { } building)
         {
             worker.Paid = paid;
