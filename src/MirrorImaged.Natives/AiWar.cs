@@ -344,13 +344,16 @@ public sealed partial class GameNatives
     }
 
     // The nearest place on the build grid to the mine, still in its town, that the game takes the hall's order at and the worker can stand
-    // on, on the mine's own ground; of two as near the one nearer the way home
-    (float, float)? ExpansionSite(unit peon, GameObject type, unit mine)
+    // on, on the mine's own ground; of two as near the one nearer the way home. One clear of the player's own units first, as its army may
+    // stand where it took a hall down
+    (float, float)? ExpansionSite(unit peon, GameObject type, unit mine) => ExpansionSite(peon, type, mine, true) ?? ExpansionSite(peon, type, mine, false);
+
+    (float, float)? ExpansionSite(unit peon, GameObject type, unit mine, bool ownUnits)
     {
         const float reach = TownReach - 64;
         var (homeX, homeY) = Towns() is [var town, ..] ? town : WarOf(Ai).Home;
         var nearest = mine.Type.Real(Collision) + type.Real(Collision) + 60;
-        var around = Around(peon, mine.X, mine.Y, TownReach + Half(FootprintOf(type)));
+        var around = Around(peon, mine.X, mine.Y, TownReach + Half(FootprintOf(type)), ownUnits: ownUnits);
         var land = WalkerLand(mine.X, mine.Y);
         var places = new List<(float X, float Y, float Away)>();
         for (var x = MathF.Floor((mine.X - reach) / 64) * 64; x <= mine.X + reach; x += 64)

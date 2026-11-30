@@ -53,8 +53,9 @@ public sealed partial class GameNatives
 
     // What is round a place, out to the reach: the buildings, and, unless only those are asked for, the living trees, the gold mines and
     // the units that refuse the builder's building: all but the builder, its player's own unpaused ones (the game pushes them off when the
-    // building is laid down), hidden ones and fliers
-    Surroundings Around(unit builder, float x, float y, float reach, bool buildingsOnly = false)
+    // building is laid down), hidden ones and fliers. With ownUnits the player's own count too: a computer looks for a place clear of them
+    // first, as pushing isn't modelled and a worker stops beside a unit that stands on its site
+    Surroundings Around(unit builder, float x, float y, float reach, bool buildingsOnly = false, bool ownUnits = false)
     {
         var found = new Surroundings();
         var far = reach + MineRoom;
@@ -67,7 +68,7 @@ public sealed partial class GameNatives
                 if (FootprintOf(o.Type) is { } shape) found.Take(FirstCell(o.X, shape.Across), FirstCell(o.Y, shape.Up), shape.Across, shape.Up, shape);
                 if (!buildingsOnly && o.Abilities.Any(a => Mines.Contains(a.Type.BaseId))) found.Mines.Add((o.X, o.Y));
             }
-            else if (!buildingsOnly && o != builder && !o.Hidden && !o.Locust && o.Transport is null && !Flies(o) && (o.Owner != builder.Owner || o.Paused))
+            else if (!buildingsOnly && o != builder && !o.Hidden && !o.Locust && o.Transport is null && !Flies(o) && (ownUnits || o.Owner != builder.Owner || o.Paused))
             {
                 // A unit's square on the world's cells, by its collision size (game-facts, Pathing: a ground unit takes a square of 32 cells)
                 var cells = Math.Min((int)(o.Type.Real(Collision) / 16), 3) + 1;

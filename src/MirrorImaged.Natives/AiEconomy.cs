@@ -248,11 +248,13 @@ public sealed partial class GameNatives
     }
 
     // A place in the town for the building: rings of places round it, the first the game takes the worker's order at and which no building,
-    // worker order or mine crowds
-    (float, float)? Site((float X, float Y) hall, GameObject type, unit worker)
+    // worker order or mine crowds, clear of the player's own units if there is one
+    (float, float)? Site((float X, float Y) hall, GameObject type, unit worker) => Site(hall, type, worker, true) ?? Site(hall, type, worker, false);
+
+    (float, float)? Site((float X, float Y) hall, GameObject type, unit worker, bool ownUnits)
     {
         var half = type.Real(Collision);
-        var around = Around(worker, hall.X, hall.Y, 900 + Half(FootprintOf(type)));
+        var around = Around(worker, hall.X, hall.Y, 900 + Half(FootprintOf(type)), ownUnits: ownUnits);
         var buildings = _units.Values.Where(b => !b.Dead && !b.Removed && IsBuildingNow(b)).ToList();
         var orders = _units.Values.Where(w => w.Order != 0 && !OrderNames.ContainsKey(w.Order) && Data.Object(ObjectKind.Unit, w.Order) is not null).ToList();
         for (var radius = (HallAt(hall)?.Type.Real(Collision) ?? 0) + half + 60; radius <= 900; radius += 64)
