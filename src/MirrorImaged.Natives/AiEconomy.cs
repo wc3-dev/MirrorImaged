@@ -241,17 +241,18 @@ public sealed partial class GameNatives
         {
             var worker = Mine(p).Where(w => !w.Constructing && w.Building is null && w.Order is 0 or OrderHarvest or OrderReturn && Listed(w, Code("ubui"), id))
                 .OrderBy(w => w.Order == 0 ? 0 : 1).ThenBy(w => Distance2(w.X - hall.X, w.Y - hall.Y)).FirstOrDefault();
-            if (worker is null || !CanPay(p, type.Integer(Cost), type.Integer(LumberCost)) || Site(hall, type) is not var (x, y)) break;
+            if (worker is null || !CanPay(p, type.Integer(Cost), type.Integer(LumberCost)) || Site(hall, type, worker) is not var (x, y)) break;
             sent |= IssueBuildOrderById(worker, id, x, y);
         }
         return sent;
     }
 
-    // A place in the town for the building: rings of places round it, the first whose ground can be built on and which no building, worker
-    // order or mine crowds
-    (float, float)? Site((float X, float Y) hall, GameObject type)
+    // A place in the town for the building: rings of places round it, the first the game takes the worker's order at and which no building,
+    // worker order or mine crowds
+    (float, float)? Site((float X, float Y) hall, GameObject type, unit worker)
     {
         var half = type.Real(Collision);
+        var around = Around(worker, hall.X, hall.Y, 900 + Half(FootprintOf(type)));
         var buildings = _units.Values.Where(b => !b.Dead && !b.Removed && IsBuildingNow(b)).ToList();
         var orders = _units.Values.Where(w => w.Order != 0 && !OrderNames.ContainsKey(w.Order) && Data.Object(ObjectKind.Unit, w.Order) is not null).ToList();
         for (var radius = (HallAt(hall)?.Type.Real(Collision) ?? 0) + half + 60; radius <= 900; radius += 64)
@@ -264,6 +265,7 @@ public sealed partial class GameNatives
                 if (buildings.Any(b => Distance2(b.X - x, b.Y - y) < MathF.Pow(b.Type.Real(Collision) + half + Lane, 2))) continue;
                 if (orders.Any(w => Distance2(w.OrderX - x, w.OrderY - y) < MathF.Pow(half * 2 + Lane, 2))) continue;
                 if (_units.Values.Any(m => !m.Dead && GetResourceAmount(m) > 0 && Distance2(m.X - x, m.Y - y) < MathF.Pow(m.Type.Real(Collision) + half + 150, 2))) continue;
+                if (!BuiltOnUnit(type) && !Fits(type, x, y, around)) continue;
                 return (x, y);
             }
         return null;

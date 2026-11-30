@@ -3,11 +3,14 @@ using System.Buffers.Binary;
 namespace MirrorImaged.Data;
 
 /// <summary>
-/// A pathing texture as a building stamps it: a cell of 32 a pixel, <see cref="Across"/> by <see cref="Up"/>, and which cells
-/// no unit walks on (the pixel's red; green is flying and blue building).
+/// A pathing texture as a building stamps it: a cell of 32 a pixel, <see cref="Across"/> by <see cref="Up"/>, which cells
+/// no unit walks on (the pixel's red) and which nothing is built on (its blue; green is flying).
 /// </summary>
-public sealed class Footprint(int across, int up, bool[] unwalkable)
+public sealed class Footprint(int across, int up, bool[] unwalkable, bool[] unbuildable)
 {
+    /// <summary>A footprint nothing is built on anywhere.</summary>
+    public Footprint(int across, int up, bool[] unwalkable) : this(across, up, unwalkable, [.. Enumerable.Repeat(true, across * up)]) { }
+
     /// <summary>The cells across.</summary>
     public int Across { get; } = across;
 
@@ -16,6 +19,9 @@ public sealed class Footprint(int across, int up, bool[] unwalkable)
 
     /// <summary>Whether the cell <paramref name="column"/> from the left and <paramref name="row"/> from the bottom is unwalkable.</summary>
     public bool Unwalkable(int column, int row) => column >= 0 && row >= 0 && column < Across && row < Up && unwalkable[row * Across + column];
+
+    /// <summary>Whether nothing is built on the cell <paramref name="column"/> from the left and <paramref name="row"/> from the bottom.</summary>
+    public bool Unbuildable(int column, int row) => column >= 0 && row >= 0 && column < Across && row < Up && unbuildable[row * Across + column];
 
     /// <summary>A TGA's pixels (uncompressed or run-length, 24 or 32 bits); null for none or one that can't be read.</summary>
     public static Footprint? Read(byte[]? tga)
@@ -43,10 +49,13 @@ public sealed class Footprint(int across, int up, bool[] unwalkable)
             }
         // Rows go up from the bottom unless the descriptor's bit 5 says the top comes first
         var top = (tga[17] & 32) != 0;
-        var unwalkable = new bool[across * up];
+        var (unwalkable, unbuildable) = (new bool[across * up], new bool[across * up]);
         for (var row = 0; row < up; row++)
             for (var column = 0; column < across; column++)
-                unwalkable[row * across + column] = pixels[((top ? up - 1 - row : row) * across + column) * size + 2] > 127;
-        return new Footprint(across, up, unwalkable);
+            {
+                var pixel = ((top ? up - 1 - row : row) * across + column) * size;
+                (unwalkable[row * across + column], unbuildable[row * across + column]) = (pixels[pixel + 2] > 127, pixels[pixel] > 127);
+            }
+        return new Footprint(across, up, unwalkable, unbuildable);
     }
 }

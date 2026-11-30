@@ -95,7 +95,7 @@ public sealed partial class GameNatives
     static byte Mask(pathingtype t) => t.Id == 0 ? byte.MaxValue : t.Id <= PathingBits.Length ? PathingBits[t.Id - 1] : (byte)0;
 
     /// <summary>Whether the cell is blighted, as IsTerrainPathable reads blight pathing.</summary>
-    /// <remarks>Close: measured in part (game-facts.md, Terrain changes: probe of 11-09; Units: IsTerrainPathable (10-25, 10-26)); read from the cell's blight bit, and false for a map with no pathing file, which is not measured in the game.</remarks>
+    /// <remarks>Close: measured in part (game-facts.md, Terrain changes: probe of 11-09; Units: IsTerrainPathable (10-25, 10-26)); read from the cell's blight bit, which blight sets on a map with no pathing file too, as the game did (probe units-build-places).</remarks>
     [Native(Level.Close, Fact = GroundFacts)]
     public bool IsPointBlighted(float x, float y) => CellAt(x, y) is var cell and >= 0 && Cells() is { } cells && (cells[cell] & BlightBit) != 0;
 
@@ -113,6 +113,7 @@ public sealed partial class GameNatives
 
     void Blighted(float cx, float cy, bool add)
     {
+        if (add) StartGrid();
         if (Cells() is not { } cells) return;
         foreach (var (dx, dy) in new[] { (0f, 0f), (PathCell, 0f), (0f, PathCell), (PathCell, PathCell) })
             if (CellAt(cx + dx + 1, cy + dy + 1) is var cell and >= 0)

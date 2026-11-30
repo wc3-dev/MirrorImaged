@@ -1,0 +1,110 @@
+# probes/units-build-places.lua on 3.0.1.24371, single player, classic graphics, 11-28: the game's lines, one run (the facts check's, with the same script and map; its Pathing-27 lines are out with the script's step for them). Reforged not run. os.clock varies.
+Pathing-25 own footman at the Farm's middle: 226 away 0.5 s after the start
+Pathing-25 own footman at the Farm's middle: 226 away 2 s after the start
+Pathing-21 hhou ask 431,167 answer t stood 384,128 rule 384,128
+Pathing-21 hhou ask -465,-199 answer t stood -448,-192 rule -448,-192
+Pathing-21 hhou ask -233,100 answer t stood -192,64 rule -192,64
+Pathing-21 otrb ask 431,-99 answer t stood 416,-96 rule 416,-96
+Pathing-21 otrb ask -401,-100 answer t stood -416,-96 rule -416,-96
+Pathing-21 hbar ask 100,-50 answer t stood 64,0 rule 64,0
+Pathing-21 push job ans t stood -384,128
+Pathing-20 free place t; 3000 away (3286) t; hidden builder t; paused builder f
+Pathing-20 off the map x 5000 t; x -5000 t; type the builder cannot build (otrb for a peasant) f; outside the playable area inside the world bounds (x 1500) t
+Pathing-20 at 0 gold and 0 lumber t
+Pathing-20 200 orders: 200 true, os.clock {t}
+Pathing-20 builder just ordered: ans t order 1751674741 is the Farm's type t string ''
+Pathing-20 Town Hall ordered to upgrade (hkee): ans t order 0
+Pathing-20 on a finished Farm at 0,0 f; beside it at 192,0 t
+Pathing-22 own Farm at 0,0, x: hhou 0,0:f/f 32,0:f/f 63,0:f/f 64,0:f/f 95,0:f/f 96,0:f/f 111,0:f/f 112,0:f/f 127,0:f/f 128,0:t/t 129,0:t/t 160,0:t/t 192,0:t/t 255,0:t/t 256,0:t/t 300,0:t/t 304,0:t/t 319,0:t/t 320,0:t/t 383,0:t/t
+Pathing-22 own Farm at 0,0, x: hhou 384,0:t/t 448,0:t/t
+Pathing-22 own Farm at 0,0, y: hhou 0,0:f/f 0,32:f/f 0,64:f/f 0,95:f/f 0,96:f/f 0,111:f/f 0,112:f/f 0,127:f/f 0,128:t/t 0,129:t/t 0,192:t/t
+Pathing-22 own Farm at 0,0, x: otrb 0,64:f/f 32,64:f/f 64,64:f/f 96,64:f/f 128,64:t/t 160,64:t/t 192,64:t/t 224,64:t/t 256,64:t/t
+Pathing-22 own Farm at 0,0, x: hbar 0,0:f/f 64,0:f/f 128,0:f/f 192,0:f/f 256,0:t/t 320,0:t/t
+Pathing-22 other player's Farm at 0,0, x: hhou 0,0:f/f 63,0:f/f 64,0:f/f 111,0:f/f 112,0:f/f 127,0:f/f 128,0:t/t 192,0:t/t
+Pathing-20 builder 1 s later: order 1751674741 is the Farm's type t string '' distance 1933
+Pathing-22 tree LTlt at 0,0, x: hhou 0,0:f/f 63,0:f/f 64,0:f/f 111,0:f/f 112,0:f/f 127,0:f/f 128,0:t/t 192,0:t/t
+Pathing-22 own Town Hall at 0,0, x: hhou 128,0:f/f 192,0:f/f 240,0:f/f 255,0:f/f 256,0:t/f 300,0:t/f 304,0:t/f 319,0:t/f 320,0:t/t 384,0:t/t
+Pathing-22 gold mine at 0,0, x: hhou 128,0:f/f 192,0:f/f 240,0:f/f 255,0:f/f 256,0:t/f 300,0:t/f 304,0:t/f 319,0:t/f 320,0:t/t 384,0:t/t
+Pathing-22 own Town Hall at -256,0, x: htow -256,0:f/f -192,0:f/f -64,0:f/f 0,0:f/f 64,0:f/f 128,0:f/f 192,0:f/f 240,0:f/f 255,0:f/f 256,0:t/t
+Pathing-22 other player's Town Hall at -256,0, x: htow -64,0:f/f 0,0:f/f 128,0:f/f 192,0:t/f 255,0:t/f 256,0:t/t
+Pathing-23 empty ground (walk fly build, t = not pathable) 0,0:fff 40,0:fff -40,0:fff 0,40:fff 80,0:fff 100,0:fff 140,0:fff 200,0:fff 250,0:fff 300,0:fff
+Pathing-23 Farm (walk fly build, t = not pathable) 0,0:fff 40,0:fff -40,0:fff 0,40:fff 80,0:fff 100,0:fff 140,0:fff 200,0:fff 250,0:fff 300,0:fff
+Pathing-23 Town Hall (walk fly build, t = not pathable) 0,0:fff 40,0:fff -40,0:fff 0,40:fff 80,0:fff 100,0:fff 140,0:fff 200,0:fff 250,0:fff 300,0:fff
+Pathing-23 tree (walk fly build, t = not pathable) 0,0:fff 40,0:fff -40,0:fff 0,40:fff 80,0:fff 100,0:fff 140,0:fff 200,0:fff 250,0:fff 300,0:fff
+Pathing-23 gold mine (walk fly build, t = not pathable) 0,0:fff 40,0:fff -40,0:fff 0,40:fff 80,0:fff 100,0:fff 140,0:fff 200,0:fff 250,0:fff 300,0:fff
+Pathing-24 cell at 0,0 set not BUILDABILITY cells read -16,0:f 16,0:t 0,-16:f 0,16:t 0,0:t
+Pathing-24 cell at 0,0 set not BUILDABILITY hall x: htow -256,0:t/t -192,0:f/t -128,0:f/t -64,0:f/t 0,0:f/t 64,0:f/t 128,0:f/t 192,0:f/t 256,0:f/t
+Pathing-24 cell at 0,0 set not BUILDABILITY farm x: hhou -192,0:t/t -128,0:t/t -96,0:t/t -64,0:t/t 0,0:f/t 64,0:f/t 96,0:f/t 128,0:t/t 192,0:t/t
+Pathing-24 cell at 0,0 set not BUILDABILITY burrow x: otrb -192,64:t/t -128,64:t/t -64,64:t/t 0,64:f/t 64,64:f/t 128,64:t/t
+Pathing-24 cell at 0,0 set not BUILDABILITY barracks x: hbar -256,0:t/t -192,0:t/t -128,0:f/t -64,0:f/t 0,0:f/t 64,0:f/t 128,0:f/t 192,0:f/t
+Pathing-24 cell at 0,0 set not WALKABILITY cells read -16,0:f 16,0:t 0,-16:f 0,16:t 0,0:t
+Pathing-24 cell at 0,0 set not WALKABILITY hall x: htow -256,0:t/t -192,0:t/t -128,0:t/t -64,0:t/t 0,0:t/t 64,0:t/t 128,0:t/t 192,0:t/t 256,0:t/t
+Pathing-24 cell at 0,0 set not WALKABILITY farm x: hhou -192,0:t/t -128,0:t/t -96,0:t/t -64,0:t/t 0,0:t/t 64,0:t/t 96,0:t/t 128,0:t/t 192,0:t/t
+Pathing-24 cell at 0,0 set not WALKABILITY burrow x: otrb -192,64:t/t -128,64:t/t -64,64:t/t 0,64:t/t 64,64:t/t 128,64:t/t
+Pathing-24 cell at 0,0 set not WALKABILITY barracks x: hbar -256,0:t/t -192,0:t/t -128,0:t/t -64,0:t/t 0,0:t/t 64,0:t/t 128,0:t/t 192,0:t/t
+Pathing-24 cell at 0,0 set not FLYABILITY cells read -16,0:f 16,0:t 0,-16:f 0,16:t 0,0:t
+Pathing-24 cell at 0,0 set not FLYABILITY hall x: htow -256,0:t/t -192,0:t/t -128,0:t/t -64,0:t/t 0,0:t/t 64,0:t/t 128,0:t/t 192,0:t/t 256,0:t/t
+Pathing-24 cell at 0,0 set not FLYABILITY farm x: hhou -192,0:t/t -128,0:t/t -96,0:t/t -64,0:t/t 0,0:t/t 64,0:t/t 96,0:t/t 128,0:t/t 192,0:t/t
+Pathing-24 cell at 0,0 set not FLYABILITY burrow x: otrb -192,64:t/t -128,64:t/t -64,64:t/t 0,64:t/t 64,64:t/t 128,64:t/t
+Pathing-24 cell at 0,0 set not FLYABILITY barracks x: hbar -256,0:t/t -192,0:t/t -128,0:t/t -64,0:t/t 0,0:t/t 64,0:t/t 128,0:t/t 192,0:t/t
+Pathing-24 cell at 200,0 set not buildable, farm x: hhou 0,0:t/t 64,0:t/t 96,0:t/t 128,0:t/t 160,0:t/t 192,0:f/t 256,0:f/t
+Pathing-25 enemy t
+Pathing-25 own footman at the middle: unit at 0,0 col 31.0 ans t
+Pathing-25 own footman at the middle, paused: unit at 0,0 col 31.0 ans f
+Pathing-25 enemy footman at the middle: unit at 0,0 col 31.0 ans f
+Pathing-25 enemy footman at the middle, paused: unit at 0,0 col 31.0 ans f
+Pathing-25 enemy footman, hidden: unit at 0,0 col 31.0 ans t
+Pathing-25 enemy gryphon rider (flier): unit at 0,0 col 8.0 ans t
+Pathing-25 neutral passive footman: unit at 0,0 col 31.0 ans f
+Pathing-25 neutral aggressive footman: unit at 0,0 col 31.0 ans f
+Pathing-25 allied passive both ways footman: unit at 0,0 col 31.0 ans f
+Pathing-25 the builder itself at the middle: ans t
+Pathing-25 enemy types by collision size: hfoo=31 hrif=32 otau=48 nmgd=64 nfro=16 nwlg=47
+Pathing-25 enemy hfoo size 31 at x 91 (cell edge 64 + size + -4): ans f
+Pathing-25 enemy hfoo size 31 at x 94 (cell edge 64 + size + -1): ans f
+Pathing-25 enemy hfoo size 31 at x 95 (cell edge 64 + size + 0): ans f
+Pathing-25 enemy hfoo size 31 at x 96 (cell edge 64 + size + 1): ans t
+Pathing-25 enemy hfoo size 31 at x 103 (cell edge 64 + size + 8): ans t
+Pathing-25 enemy hrif size 32 at x 92 (cell edge 64 + size + -4): ans f
+Pathing-25 enemy hrif size 32 at x 95 (cell edge 64 + size + -1): ans f
+Pathing-25 enemy hrif size 32 at x 96 (cell edge 64 + size + 0): ans t
+Pathing-25 enemy hrif size 32 at x 97 (cell edge 64 + size + 1): ans t
+Pathing-25 enemy hrif size 32 at x 104 (cell edge 64 + size + 8): ans t
+Pathing-25 enemy otau size 48 at x 108 (cell edge 64 + size + -4): ans f
+Pathing-25 enemy otau size 48 at x 111 (cell edge 64 + size + -1): ans f
+Pathing-25 enemy otau size 48 at x 112 (cell edge 64 + size + 0): ans f
+Pathing-25 enemy otau size 48 at x 113 (cell edge 64 + size + 1): ans f
+Pathing-25 enemy otau size 48 at x 120 (cell edge 64 + size + 8): ans f
+Pathing-25 enemy nmgd size 64 at x 124 (cell edge 64 + size + -4): ans f
+Pathing-25 enemy nmgd size 64 at x 127 (cell edge 64 + size + -1): ans f
+Pathing-25 enemy nmgd size 64 at x 128 (cell edge 64 + size + 0): ans t
+Pathing-25 enemy nmgd size 64 at x 129 (cell edge 64 + size + 1): ans t
+Pathing-25 enemy nmgd size 64 at x 136 (cell edge 64 + size + 8): ans t
+Pathing-25 enemy nfro size 16 at x 76 (cell edge 64 + size + -4): ans f
+Pathing-25 enemy nfro size 16 at x 79 (cell edge 64 + size + -1): ans f
+Pathing-25 enemy nfro size 16 at x 80 (cell edge 64 + size + 0): ans f
+Pathing-25 enemy nfro size 16 at x 81 (cell edge 64 + size + 1): ans f
+Pathing-25 enemy nfro size 16 at x 88 (cell edge 64 + size + 8): ans f
+Pathing-25 enemy nwlg size 47 at x 107 (cell edge 64 + size + -4): ans t
+Pathing-25 enemy nwlg size 47 at x 110 (cell edge 64 + size + -1): ans t
+Pathing-25 enemy nwlg size 47 at x 111 (cell edge 64 + size + 0): ans t
+Pathing-25 enemy nwlg size 47 at x 112 (cell edge 64 + size + 1): ans t
+Pathing-25 enemy nwlg size 47 at x 119 (cell edge 64 + size + 8): ans t
+Pathing-26 SetBlight radius 192 at 0,0, IsPointBlighted at the cell middles x -400 to 432 step 32, y 16: .bbbbbbbbbbbbbbbbbbbb......
+Pathing-26 blighted along y 0 from x -384 to 248 (step 8)
+Pathing-26 on the blight, Ziggurat uzig x: uzig -320,0:f/f -288,0:t/f -256,0:t/f -224,0:t/f -192,0:t/f -160,0:t/f -128,0:t/f -96,0:t/f -64,0:t/f -32,0:t/f 0,0:t/f 32,0:t/f 64,0:t/f 96,0:t/f 128,0:t/f 160,0:t/f 192,0:f/f 224,0:f/f
+Pathing-26 on the blight, Ziggurat uzig x: uzig 256,0:f/f 288,0:f/f 320,0:f/f
+Pathing-26 on the blight, Ziggurat uzig y -64 x: uzig -256,-64:f/f -192,-64:f/f -128,-64:t/f -64,-64:t/f 0,-64:t/f 64,-64:t/f 128,-64:t/f 192,-64:f/f 256,-64:f/f
+Pathing-26 on the blight, Ziggurat uzig y 64 x: uzig -256,64:f/f -192,64:f/f -128,64:t/f -64,64:t/f 0,64:t/f 64,64:t/f 128,64:t/f 192,64:f/f 256,64:f/f
+Pathing-26 on the blight, Farm x: hhou -256,0:t/t -128,0:t/t 0,0:t/t 128,0:t/t 256,0:t/t 384,0:t/t
+Pathing-26 on the blight, Necropolis unpl x: unpl -256,0:t/f -128,0:t/f 0,0:t/f 128,0:t/f 256,0:t/f
+Pathing-26 no blight, Ziggurat uzig x: uzig -256,0:f/f -128,0:f/f 0,0:f/f 128,0:f/f 256,0:f/f
+Pathing-26 blight left at 0,16: f
+Pathing-28 Town Hall: htow with a ngol to the left, distance:answer 700:f 740:f 748:f 749:f 750:f 760:f 767:f 768:t 769:t 780:t 800:t
+Pathing-28 Great Hall: ogre with a ngol to the left, distance:answer 700:f 740:f 748:f 749:f 750:f 760:f 767:f 768:t 769:t 780:t 800:t
+Pathing-28 Town Hall: htow with a ngol above, distance:answer 749:t 768:t
+Pathing-28 Town Hall, Haunted mine: htow with a ugol to the left, distance:answer 749:f 767:f 768:t 769:t
+Pathing-28 Town Hall, Entangled mine: htow with a egol to the left, distance:answer 749:f 767:f 768:t 769:t
+Pathing-28 Town Hall, other player's mine: htow with a ngol to the left, distance:answer 749:f 768:t
+Pathing-28 Necropolis: unpl with a ngol to the left, distance:answer 200:f 300:f 400:f 500:f 512:f 576:t 640:t 700:t 768:t
+Pathing-28 Tree of Life: etol with a ngol to the left, distance:answer 200:f 300:f 400:t 500:t 512:t 576:t 640:t 700:t 768:t

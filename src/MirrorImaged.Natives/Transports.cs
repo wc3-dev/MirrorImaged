@@ -45,6 +45,7 @@ public sealed partial class GameNatives
     {
         if (!Loadable(transport, cargo)) return false;
         cargo.Order = 0;
+        Refund(cargo);
         cargo.Queue.Clear();
         cargo.Transport = transport;
         transport.Cargo.Add(cargo);

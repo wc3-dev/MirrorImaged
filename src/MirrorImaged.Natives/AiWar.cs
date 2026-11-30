@@ -223,13 +223,13 @@ public sealed partial class GameNatives
         _units.Values.Count(u => !u.Dead && !u.Removed && !IsBuildingNow(u) && u.Owner != Ai && GetPlayerId(u.Owner) < 24 && IsPlayerEnemy(Ai, u.Owner) && u.Type.Integer(WeaponsOn) != 0);
 
     // The gold mine nearest the AI player's first town that is nobody's and that no town hall stands within reach of, one its land reaches
-    // first (D789), or none
+    // first (D789), not one the player just found no place for a hall at, or none
     unit? FreeMine()
     {
         var home = Towns() is [var town, ..] ? town : WarOf(Ai).Home;
         var halls = _units.Values.Where(h => !h.Dead && !h.Removed && IsTownHall(h)).ToList();
         var land = LandOf(home.Item1, home.Item2);
-        return _units.Values.Where(m => !m.Dead && !m.Removed && GetResourceAmount(m) > 0 && GetPlayerId(m.Owner) >= 24 && !halls.Any(h => Distance2(h.X - m.X, h.Y - m.Y) <= TownReach * TownReach))
+        return _units.Values.Where(m => !m.Dead && !m.Removed && GetResourceAmount(m) > 0 && GetPlayerId(m.Owner) >= 24 && !(_noSite.TryGetValue((Ai, m), out var until) && Seconds < until) && !halls.Any(h => Distance2(h.X - m.X, h.Y - m.Y) <= TownReach * TownReach))
             .OrderBy(m => land is null || OnLand(land, m.X, m.Y) ? 0 : 1).ThenBy(m => Distance2(m.X - home.Item1, m.Y - home.Item2)).FirstOrDefault();
     }
 
@@ -313,8 +313,35 @@ public sealed partial class GameNatives
         var length = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1);
         var away = mine.Type.Real(Collision) + type.Real(Collision) + 60;
         // On out from the mine until the worker can stand there (D821): Korea's haunted mine site touched the mine's footprint, and no way ends on it
-        for (var more = 0; more < 128 && Blocked(peon, mine.X + dx / length * away, mine.Y + dy / length * away); more += 16) away += 16;
-        return CanPay(Ai, type.Integer(Cost), type.Integer(LumberCost)) && IssueBuildOrderById(peon, id, mine.X + dx / length * away, mine.Y + dy / length * away);
+        if (!CanPay(Ai, type.Integer(Cost), type.Integer(LumberCost))) return false;
+        if (BuiltOnUnit(type))
+        {
+            for (var more = 0; more < 128 && Blocked(peon, mine.X + dx / length * away, mine.Y + dy / length * away); more += 16) away += 16;
+            return IssueBuildOrderById(peon, id, mine.X + dx / length * away, mine.Y + dy / length * away);
+        }
+        if (ExpansionSite(peon, type, mine, from.Item1, from.Item2, away) is var (x, y)) return IssueBuildOrderById(peon, id, x, y);
+        _noSite[(Ai, mine)] = Seconds + NoSiteSeconds;
+        return false;
+    }
+
+    // The mines a player found no place for a hall at, which it passes over until then: trees round them may be cut meanwhile
+    const double NoSiteSeconds = 120;
+    readonly Dictionary<(player, unit), double> _noSite = [];
+
+    // The nearest place on the build grid to the mine, still in its town, that the game takes the hall's order at and the worker can stand
+    // on, on the mine's own ground; of two as near the one nearer the way home
+    (float, float)? ExpansionSite(unit peon, GameObject type, unit mine, float homeX, float homeY, float nearest)
+    {
+        const float reach = TownReach - 64;
+        var around = Around(peon, mine.X, mine.Y, TownReach + Half(FootprintOf(type)));
+        var land = WalkerLand(mine.X, mine.Y);
+        var places = new List<(float X, float Y, float Away)>();
+        for (var x = MathF.Floor((mine.X - reach) / 64) * 64; x <= mine.X + reach; x += 64)
+            for (var y = MathF.Floor((mine.Y - reach) / 64) * 64; y <= mine.Y + reach; y += 64)
+                if (Distance2(x - mine.X, y - mine.Y) is var away && away >= nearest * nearest && away <= reach * reach) places.Add((x, y, away));
+        foreach (var (x, y, _) in places.OrderBy(p => p.Away).ThenBy(p => Distance2(p.X - homeX, p.Y - homeY)).ThenBy(p => p.X).ThenBy(p => p.Y))
+            if ((land == 0 || LandAt(x, y) == land) && Fits(type, x, y, around) && !Blocked(peon, x, y)) return (x, y);
+        return null;
     }
 
     /// <summary>A creep of the nearest camp whose creeps level to between the numbers, with no flyers unless they are allowed, or nil.</summary>

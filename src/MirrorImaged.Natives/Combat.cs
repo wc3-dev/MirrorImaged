@@ -126,12 +126,12 @@ public sealed partial class GameNatives
         if (order == OrderHarvest) return Harvest(u);
         if (order == OrderRepair) return Repairing(u);
         if (order == OrderReturn) return ReturnLoad(u);
-        if (order != 0 && !OrderNames.ContainsKey(order) && Data.Object(ObjectKind.Unit, order) is not null)
+        if (IsBuildOrder(order))
         {
             // A build order: walk to the site, then make the building and stay with it until it is done
             if (u.Building is { Constructing: true }) return true;
             if (Distance2(u.OrderX - u.X, u.OrderY - u.Y) > BuildReach * BuildReach) return Walk(u, u.OrderX, u.OrderY, follow: true);
-            return Place(u, order, u.OrderX, u.OrderY) || Finish(u);
+            return !SiteTaken(u, order, u.OrderX, u.OrderY) && Place(u, order, u.OrderX, u.OrderY) || Finish(u);
         }
         if (order == 0 || order == OrderHold)
         {
@@ -219,10 +219,12 @@ public sealed partial class GameNatives
     {
         u.Order = 0;
         u.AttackTarget = null;
+        Refund(u);
         if (u.Queue.Count == 0) return u.Type.Integer(WeaponsOn) != 0 || GetUnitMoveSpeed(u) > 0;
         var (order, x, y, target) = u.Queue[0];
         u.Queue.RemoveAt(0);
-        Give(u, order, x, y, target, target is not null ? 2 : x != 0 || y != 0 ? 1 : 0);
+        // A build order the game refuses by the time its turn comes gives way to the next (when a queued one is looked at isn't measured)
+        if (!Give(u, order, x, y, target, target is not null ? 2 : IsBuildOrder(order) || x != 0 || y != 0 ? 1 : 0) && IsBuildOrder(order)) return Finish(u);
         return true;
     }
 

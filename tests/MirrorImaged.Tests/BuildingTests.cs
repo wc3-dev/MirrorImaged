@@ -48,7 +48,7 @@ public sealed class BuildingTests : IDisposable
         return [.. simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..])];
     }
 
-    // a build order walks to the site, pays when the building starts, and the worker is busy until it is done
+    // a build order pays at once, walks to the site, and the worker is busy until the building is done
     [Fact]
     public void A_worker_pays_and_builds_a_building_that_finishes_after_its_build_time()
     {
@@ -61,7 +61,7 @@ public sealed class BuildingTests : IDisposable
             TimerStart(CreateTimer(), 5, false, function() print("busy", GetUnitCurrentOrder(w) == FourCC("hbar")) end)
             """, 20);
 
-        Assert.Equal(["true\tfalse\t500/200/0/10", "start\tBarracks\t340/140/0/10", "busy\ttrue", "finish\tBarracks\ttrue"], lines);
+        Assert.Equal(["true\tfalse\t340/140/0/10", "start\tBarracks\t340/140/0/10", "busy\ttrue", "finish\tBarracks\ttrue"], lines);
     }
 
     // probe units-construction: the rest of the time is what the percentage leaves of the build time from the call, 100 and below 0 finish it at once

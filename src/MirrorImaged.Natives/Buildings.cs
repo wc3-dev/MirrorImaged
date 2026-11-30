@@ -21,7 +21,7 @@ public partial class unit
     internal readonly List<Training> Train = [];
 }
 
-// Buildings, training and research (waves 3's economy): a worker given a build order walks to the place, pays and starts the building,
+// Buildings, training and research (waves 3's economy): a worker given a build order pays, walks to the place and starts the building,
 // which finishes after its build time; a building given a unit's or an upgrade's id as an immediate order queues it, pays at once, trains one
 // at a time and fires the start, cancel and finish events. Gold and lumber are the player's states, food is held while a unit is in the
 // queue. Close: the game's refunds, rally orders and the building's life while it grows are not measured (decisions D353).
@@ -58,19 +58,16 @@ public sealed partial class GameNatives
     // How near its site a worker starts the building: 59 to 64 in the game (probe units-build-reach), as it walks on to just inside this (D720)
     const float BuildReach = 60;
 
-    // A worker at the site: the building made and paid for, the construct events fired; false when the player can't pay. A haunted mine is
+    // A worker at the site: the building it paid for made, the construct events fired. A haunted mine is
     // made of the gold mine beside the site and keeps its gold, as BlightGoldMineForPlayerBJ makes one, and is not made where none stands.
     // shortcut: the gold mine doesn't come back when the haunted one dies or is cancelled; model that when a map is seen to need it
     bool Place(unit worker, int id, float x, float y)
     {
         if (Data.Object(ObjectKind.Unit, id) is not { } type) return false;
-        var (gold, lumber) = (type.Integer(Cost), type.Integer(LumberCost));
-        var haunts = (type.Text(Code("uabi")) ?? "").Split(',', StringSplitOptions.TrimEntries).Contains("Abgm");
+        var haunts = Haunts(type);
         var under = !haunts ? null : _units.Values.Where(m => !m.Dead && !m.Removed && GetPlayerId(m.Owner) >= 24 && GetResourceAmount(m) > 0 && Distance2(m.X - x, m.Y - y) <= HauntReach * HauntReach)
             .OrderBy(m => Distance2(m.X - x, m.Y - y)).ThenBy(m => m.Id).FirstOrDefault();
         if (haunts && under is null) return false;
-        if (!CanPay(worker.Owner, gold, lumber)) return false;
-        Pay(worker.Owner, gold, lumber);
         var left = GetResourceAmount(under);
         if (under is not null)
         {
@@ -81,7 +78,7 @@ public sealed partial class GameNatives
         if (under is not null) SetResourceAmount(building, left);
         building.Constructing = true;
         building.Builder = worker;
-        worker.Building = building;
+        (worker.Building, worker.Paid) = (building, null);
         building.Life = Math.Max(building.MaxLife * StartLifeShare, 1);
         // The food a building makes counts when it is done
         worker.Owner.States[FoodCap] -= type.Integer(FoodMadeField);
@@ -98,6 +95,7 @@ public sealed partial class GameNatives
         building.Constructing = false;
         building.Owner.States[FoodCap] += building.Type.Integer(FoodMadeField);
         SetLife(building, building.MaxLife);
+        GrowBlight(building);
         if (building.Builder is { } worker)
         {
             worker.Building = null;

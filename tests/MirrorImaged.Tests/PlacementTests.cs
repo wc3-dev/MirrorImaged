@@ -1,0 +1,247 @@
+using MirrorImaged.Data;
+
+namespace MirrorImaged.Tests;
+
+/// <summary>Where a build order is taken (game-facts, "Where a building can be placed (11-28)"; probe units-build-places), and what it pays.</summary>
+public sealed class PlacementTests : IDisposable
+{
+    readonly TestMaps _maps = new();
+
+    public void Dispose() => _maps.Dispose();
+
+    static Dictionary<string, string> Values(string pairs) =>
+        pairs.Split(';', StringSplitOptions.TrimEntries).Select(pair => pair.Split('=', 2)).ToDictionary(pair => pair[0], pair => pair[1]);
+
+    static StandardData Standard()
+    {
+        const string All = "hhou,hbar,htow,otrb,uzig,unpl";
+        var data = new StandardData()
+            .Add(ObjectKind.Unit, "hpea", Values($"unam=Peasant;uhpm=220;umvs=190;umvt=foot;ubui={All};uaen=0;ucol=16"))
+            .Add(ObjectKind.Unit, "hfoo", Values("unam=Footman;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=31"))
+            .Add(ObjectKind.Unit, "hrif", Values("unam=Rifleman;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=32"))
+            .Add(ObjectKind.Unit, "otau", Values("unam=Tauren;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=48"))
+            .Add(ObjectKind.Unit, "hgry", Values("unam=Gryphon Rider;uhpm=420;umvs=270;umvt=fly;uaen=0;ucol=8"))
+            .Add(ObjectKind.Destructable, "LTlt", Values(@"bnam=Tree;bhps=50;btar=tree;bptx=4x4Default.tga"));
+        void Building(string id, string texture, int cells, string more) =>
+            data.Add(ObjectKind.Unit, id, Values($"unam={id};uhpm=500;ubdg=1;umvs=0;uaen=0;ucol=72;ugol=80;ulum=20;ubld=5;upap=unbuildable;upat={texture};{more}"))
+                .Footprints[texture] = new Footprint(cells, cells, [.. Enumerable.Repeat(true, cells * cells)]);
+        Building("hhou", "4x4SimpleSolid.tga", 4, "ufma=6");
+        Building("otrb", "6x6SimpleSolid.tga", 6, "ufma=10");
+        Building("uzig", "6x6SimpleSolid.tga", 6, "upar=blighted");
+        Building("hbar", "12x12Simple.tga", 12, "ufma=0");
+        Building("htow", "16x16Simple.tga", 16, "uabi=Argl");
+        Building("unpl", "UndeadNecropolis.tga", 16, "uabi=Abgl");
+        Building("ngol", "16x16Goldmine.tga", 16, "uabi=Agld");
+        foreach (var (id, column) in new[] { ("aare", "Area"), ("adur", "Dur"), ("Bgl1", "DataA") })
+            data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "unreal", false, []));
+        data.Add(ObjectKind.Ability, "Agld", Values("code=Agld;alev=1")).Add(ObjectKind.Ability, "Argl", Values("code=Artn;alev=1"))
+            .Add(ObjectKind.Ability, "Abgl", Values("code=Abli;alev=1;aare:1=960;adur:1=0.08;Bgl1:1=64"));
+        data.PathingSizes["4x4Default.tga"] = (4, 4);
+        return data;
+    }
+
+    List<string> Run(string main, double seconds = 0.5)
+    {
+        using var simulation = Simulation.Load(_maps.Build($$"""
+            local p, e, neutral = Player(0), Player(1), Player(PLAYER_NEUTRAL_PASSIVE)
+            local worker
+            local function money(gold, lumber)
+                SetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD, gold)
+                SetPlayerState(p, PLAYER_STATE_RESOURCE_LUMBER, lumber)
+            end
+            local function state() return GetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD) .. "/" .. GetPlayerState(p, PLAYER_STATE_RESOURCE_LUMBER) end
+            local function make(id, x, y, owner) return CreateUnit(owner or p, FourCC(id), x, y, 0) end
+            local function ask(id, x, y)
+                local taken = IssueBuildOrderById(worker, FourCC(id), x, y)
+                IssueImmediateOrder(worker, "stop")
+                return taken and "t" or "f"
+            end
+            local function row(id, y, ...)
+                local s = ""
+                for _, x in ipairs({...}) do s = s .. ask(id, x, y) end
+                return s
+            end
+            function config() end
+            function main()
+                money(1000, 1000)
+                worker = make("hpea", -1900, -1900)
+            {{main}}
+            end
+            """), "", data: Standard());
+        simulation.Advance(TimeSpan.FromSeconds(seconds));
+        return [.. simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..])];
+    }
+
+    [Fact]
+    public void A_building_s_cells_may_touch_another_s_or_a_tree_s_and_not_overlap_them() =>
+        Assert.Equal(["fftt ftt ffft", "ft", "fftt", "fft ft"], Run("""
+            local farm = make("hhou", 0, 0, e)
+            print(row("hhou", 0, 0, 127, 128, -128) .. " " .. row("otrb", 64, 96, 128, 160) .. " " .. row("hbar", 0, 0, 128, 192, 256))
+            RemoveUnit(farm)
+            CreateDestructable(FourCC("LTlt"), 1024, 0, 0, 1, 0)
+            print(row("hhou", 0, 1024 + 127, 1024 + 128))
+            make("htow", 512, 1024)
+            print(row("hhou", 1024, 512 + 255, 512 + 319, 512 + 320, 512 - 320))
+            print(row("htow", 1024, 512 + 448, 512 + 511, 512 + 512) .. " " .. row("unpl", 1024, 512 + 511, 512 + 512))
+            """));
+
+    [Fact]
+    public void A_dead_tree_and_a_removed_building_are_not_in_the_way() =>
+        Assert.Equal(["f f", "t t"], Run("""
+            local tree, farm = CreateDestructable(FourCC("LTlt"), 0, 0, 0, 1, 0), make("hhou", 512, 0)
+            print(ask("hhou", 0, 0) .. " " .. ask("hhou", 512, 0))
+            KillDestructable(tree)
+            RemoveUnit(farm)
+            print(ask("hhou", 0, 0) .. " " .. ask("hhou", 512, 0))
+            """));
+
+    [Fact]
+    public void A_cell_that_is_not_buildable_refuses_a_building_with_a_cell_on_it_and_the_other_kinds_refuse_none() =>
+        Assert.Equal(["tfft tfft", "tttt tttt", "t"], Run("""
+            SetTerrainPathable(0, 0, PATHING_TYPE_BUILDABILITY, false)
+            print(row("hhou", 0, -64, 0, 64, 128) .. " " .. row("htow", 0, -256, -192, 256, 320))
+            SetTerrainPathable(0, 0, PATHING_TYPE_BUILDABILITY, true)
+            SetTerrainPathable(0, 0, PATHING_TYPE_WALKABILITY, false)
+            SetTerrainPathable(0, 0, PATHING_TYPE_FLYABILITY, false)
+            print(row("hhou", 0, -64, 0, 64, 128) .. " " .. row("htow", 0, -256, -192, 256, 320))
+            print(ask("hhou", 5000, 0))
+            """));
+
+    [Theory]
+    [InlineData("hfoo", 95, 96)]
+    [InlineData("hrif", 95, 96)]
+    [InlineData("otau", 127, 128)]
+    public void Another_player_s_unit_refuses_a_building_its_square_meets(string id, int refused, int taken) =>
+        Assert.Equal(["f", "t"], Run($$"""
+            local u = make("{{id}}", {{refused}}, 0, e)
+            print(ask("hhou", 0, 0))
+            SetUnitX(u, {{taken}})
+            print(ask("hhou", 0, 0))
+            """));
+
+    [Fact]
+    public void Its_own_free_units_hidden_ones_fliers_and_the_builder_refuse_none_and_the_others_do() =>
+        Assert.Equal(["t f", "f f", "t t", "f f f", "t"], Run("""
+            local function with(id, owner, change)
+                local u = make(id, 0, 0, owner)
+                if change then change(u) end
+                local taken = ask("hhou", 0, 0)
+                RemoveUnit(u)
+                return taken
+            end
+            local function pause(u) PauseUnit(u, true) end
+            print(with("hfoo", p) .. " " .. with("hfoo", p, pause))
+            print(with("hfoo", e) .. " " .. with("hfoo", e, pause))
+            print(with("hfoo", e, function(u) ShowUnit(u, false) end) .. " " .. with("hgry", e))
+            local aggressive = with("hfoo", Player(PLAYER_NEUTRAL_AGGRESSIVE))
+            SetPlayerAlliance(p, e, ALLIANCE_PASSIVE, true)
+            SetPlayerAlliance(e, p, ALLIANCE_PASSIVE, true)
+            print(with("hfoo", neutral) .. " " .. aggressive .. " " .. with("hfoo", e))
+            SetUnitX(worker, 0)
+            SetUnitY(worker, 0)
+            print(ask("hhou", 0, 0))
+            """));
+
+    [Fact]
+    public void A_building_that_needs_blight_is_taken_where_all_its_cells_have_it() =>
+        // The blight is x and y -128 to 128; a Ziggurat's cells reach 96 round its place (32 and 96)
+        Assert.Equal(["f", "ftf", "t t", "f"], Run("""
+            print(ask("uzig", 0, 0))
+            SetBlightRect(p, Rect(-128, -128, 127, 127), true)
+            print(row("uzig", 0, -64, 0, 64))
+            print(ask("hhou", 0, 0) .. " " .. ask("unpl", 0, 0))
+            SetBlightRect(p, Rect(-128, -128, 127, 127), false)
+            print(ask("uzig", 0, 0))
+            """));
+
+    [Fact]
+    public void A_hall_that_takes_gold_in_is_kept_768_from_a_gold_mine_and_a_necropolis_by_its_cells() =>
+        Assert.Equal(["fft ft", "ft ft"], Run("""
+            local mine = make("ngol", 0, 0, neutral)
+            print(row("htow", 0, 704, 767, 768) .. " " .. row("htow", 384, 640, 704))
+            SetUnitOwner(mine, e, false)
+            print(row("htow", 0, 767, 768) .. " " .. row("unpl", 0, 511, 512))
+            """));
+
+    [Fact]
+    public void A_building_stands_on_the_64_grid_toward_0_and_32_further_out_for_an_odd_half() =>
+        Assert.Equal(["384 128", "-448 -192", "-192 64", "416 -96", "-416 -96", "64 0", "2784 1632", "32 32"], Run("""
+            for _, at in ipairs({ { "hhou", 431, 167 }, { "hhou", -465, -199 }, { "hhou", -233, 100 }, { "otrb", 431, -99 }, { "otrb", -401, -100 }, { "hbar", 100, -50 }, { "otrb", 2767, 1615 }, { "otrb", 0, 0 } }) do
+                local b = make(at[1], at[2] > 2000 and 1743 or at[2], at[3])
+                print(string.format("%.0f %.0f", GetUnitX(b) + (at[2] > 2000 and 1024 or 0), GetUnitY(b)))
+                RemoveUnit(b)
+            end
+            """));
+
+    // probe units-build-places (a paused builder) and game-facts, Builders and their orders: no event, and the builder keeps its order
+    [Fact]
+    public void A_refused_order_fires_no_event_costs_nothing_and_leaves_the_builder_on_its_order_however_it_is_given() =>
+        Assert.Equal(["point true", "false false false false false", "true 1000/1000", "false", "true"], Run("""
+            make("hhou", 0, 0, e)
+            local t = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER, nil)
+            TriggerAddAction(t, function() print("point " .. tostring(GetIssuedOrderId() == 851986)) end)
+            IssuePointOrder(worker, "move", -1000, -1900)
+            print(tostring(IssueBuildOrder(worker, "hhou", 0, 0)) .. " " .. tostring(IssueBuildOrderById(worker, FourCC("hhou"), 0, 0))
+                .. " " .. tostring(IssuePointOrderById(worker, FourCC("hhou"), 0, 0)) .. " " .. tostring(IssueNeutralPointOrderById(p, worker, FourCC("hhou"), 0, 0))
+                .. " " .. tostring(BlzQueueBuildOrderById(make("hpea", -1900, -1700), FourCC("hhou"), 0, 0)))
+            print(tostring(GetUnitCurrentOrder(worker) == 851986) .. " " .. state())
+            DestroyTrigger(t)
+            PauseUnit(worker, true)
+            print(IssueBuildOrderById(worker, FourCC("hhou"), 512, 0))
+            PauseUnit(worker, false)
+            print(IssueBuildOrderById(worker, FourCC("hhou"), 512, 0))
+            """));
+
+    // game-facts, What changes a player's gold and lumber (11-29): the cost after the order event, all back before the next order's event
+    [Fact]
+    public void A_build_order_is_paid_after_its_event_and_given_back_before_the_order_that_replaces_it() =>
+        Assert.Equal(["build 1000/1000", "920/980", "build 1000/1000", "920/980", "move 1000/1000", "1000/1000", "build 0/0", "true 0 0/0"], Run("""
+            local t = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER, nil)
+            TriggerAddAction(t, function() print((GetIssuedOrderId() == 851986 and "move " or "build ") .. state()) end)
+            IssueBuildOrder(worker, "hhou", 0, 0)
+            print(state())
+            IssueBuildOrder(worker, "hhou", 512, 0)
+            print(state())
+            IssuePointOrder(worker, "move", 0, 0)
+            print(state())
+            money(0, 0)
+            local taken = IssueBuildOrder(worker, "hhou", 0, 0)
+            print(tostring(taken) .. " " .. GetUnitCurrentOrder(worker) .. " " .. state())
+            """));
+
+    // game-facts, the same: when another building takes the site the cost comes back as the worker gets there, with no event
+    [Fact]
+    public void A_worker_that_finds_another_building_on_its_site_gets_its_cost_back_and_stops() =>
+        Assert.Equal(["true 920/980", "0 1000/1000"], Run("""
+            local w = make("hpea", 600, 0)
+            print(tostring(IssueBuildOrder(w, "hhou", 0, 0)) .. " " .. state())
+            make("hbar", 128, 128, e)
+            SetUnitX(w, 30)
+            local t = CreateTrigger()
+            for _, kind in ipairs({ EVENT_PLAYER_UNIT_CONSTRUCT_START, EVENT_PLAYER_UNIT_CONSTRUCT_CANCEL }) do
+                TriggerRegisterPlayerUnitEvent(t, p, kind, nil)
+            end
+            TriggerAddAction(t, function() print("event") end)
+            TimerStart(CreateTimer(), 1, false, function() print(GetUnitCurrentOrder(w) .. " " .. state()) end)
+            """, 2));
+
+    [Fact]
+    public void A_queued_build_order_refused_at_its_turn_gives_way_to_the_next() =>
+        Assert.Equal(["true true", "true 1000/1000"], Run("""
+            make("hhou", 0, 0, e)
+            IssuePointOrder(worker, "move", -1880, -1900)
+            print(tostring(BlzQueueBuildOrderById(worker, FourCC("hhou"), 0, 0)) .. " " .. tostring(BlzQueuePointOrderById(worker, 851986, -1000, -1900)))
+            TimerStart(CreateTimer(), 1, false, function() print(tostring(GetUnitCurrentOrder(worker) == 851986) .. " " .. state()) end)
+            """, 2));
+
+    // game-facts, Terrain changes: probe of 11-09 (about 800 out within 5 s); probe units-build-reach (a crypt 550 away refused at once)
+    [Fact]
+    public void A_necropolis_blights_the_ground_round_it_once_its_growth_has_had_its_time() =>
+        Assert.Equal(["f", "t f"], Run("""
+            make("unpl", 0, 0)
+            print(ask("uzig", 512, 0))
+            TimerStart(CreateTimer(), 5, false, function() print(ask("uzig", 512, 0) .. " " .. ask("uzig", 1200, 0)) end)
+            """, 6));
+}
