@@ -351,6 +351,40 @@ public sealed class AiTownTests : IDisposable
         Assert.Equal(["true\tfalse\ttrue\ttrue", "true\ttrue"], simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..]));
     }
 
+    // A mine with no room isn't taken up again when it is time to look, unless a hall fits there by then
+    [Fact]
+    public void A_mine_with_no_room_stays_passed_over_until_a_hall_fits_there()
+    {
+        var data = Standard()
+            .Add(ObjectKind.Unit, "ngol", Values("unam=Gold Mine;ubdg=1;uhpm=2000;uabi=Agld;umvs=0;ucol=50;upat=Goldmine.tga"))
+            .Add(ObjectKind.Ability, "Agld", Values("code=Agld;alev=1"))
+            .Add(ObjectKind.Unit, "ogre", Values("unam=Great Hall;ubdg=1;uhpm=1500;uabi=Argl;umvs=0;ucol=144;utyp=townhall;ugol=385;ubld=5;upap=unbuildable;upat=Hall.tga"))
+            .Add(ObjectKind.Unit, "opeo", Values("unam=Peon;uhpm=250;umvs=190;umvt=foot;ucol=16;ubui=ogre;utyp=peon;uaen=0"));
+        foreach (var texture in new[] { "Goldmine.tga", "Hall.tga" }) data.Footprints[texture] = new Footprint(16, 16, [.. Enumerable.Repeat(true, 256)]);
+        using var simulation = Simulation.Load(_maps.Build("function config() end\nfunction main()\n" + Foes + "\n" + """
+            SetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD, 1000)
+            CreateUnit(p, id("htow"), -1500, -1500, 0)
+            SetResourceAmount(CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), id("ngol"), 0, -1000, 0), 5000)
+            SetResourceAmount(CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), id("ngol"), 512, 1024, 0), 5000)
+            local function buildable(flag)
+                for x = -1024, 1024, 128 do for y = -2048, -64, 128 do SetTerrainPathable(x, y, PATHING_TYPE_BUILDABILITY, flag) end end
+            end
+            buildable(false)
+            local peon = CreateUnit(p, id("opeo"), 0, 0, 0)
+            print(SetExpansion(peon, id("ogre")), GetExpansionY() > 0)
+            TimerStart(CreateTimer(), 125, false, function()
+                print("no room", GetExpansionY() > 0)
+                buildable(true)
+                print("not looked again yet", GetExpansionY() > 0)
+            end)
+            TimerStart(CreateTimer(), 250, false, function() print("room", GetExpansionY() < 0) end)
+            end
+            """), "", data: data);
+        simulation.Advance(TimeSpan.FromSeconds(251));
+
+        Assert.Equal(["false\ttrue", "no room\ttrue", "not looked again yet\ttrue", "room\ttrue"], simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..]));
+    }
+
     // D821: Korea's site, 157 off the mine toward the town, touched the mine's footprint, so the search for the acolyte's way round a cliff never ended there and stopped at 40,000 cells (D822)
     [Fact]
     public void A_haunted_mine_site_moves_off_the_gold_mine_s_footprint_so_a_way_round_a_wall_ends_on_it()

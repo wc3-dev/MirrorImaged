@@ -223,14 +223,14 @@ public sealed partial class GameNatives
         _units.Values.Count(u => !u.Dead && !u.Removed && !IsBuildingNow(u) && u.Owner != Ai && GetPlayerId(u.Owner) < 24 && IsPlayerEnemy(Ai, u.Owner) && u.Type.Integer(WeaponsOn) != 0);
 
     // The gold mine nearest the AI player's first town that is nobody's and that no town hall stands within reach of, one its land reaches
-    // first (D789), not one the player just found no place for a hall at, or none
+    // first (D789), not one the player found no place for a hall at, or none
     unit? FreeMine()
     {
         var home = Towns() is [var town, ..] ? town : WarOf(Ai).Home;
         var halls = _units.Values.Where(h => !h.Dead && !h.Removed && IsTownHall(h)).ToList();
         var land = LandOf(home.Item1, home.Item2);
-        return _units.Values.Where(m => !m.Dead && !m.Removed && GetResourceAmount(m) > 0 && GetPlayerId(m.Owner) >= 24 && !(_noSite.TryGetValue((Ai, m), out var until) && Seconds < until) && !halls.Any(h => Distance2(h.X - m.X, h.Y - m.Y) <= TownReach * TownReach))
-            .OrderBy(m => land is null || OnLand(land, m.X, m.Y) ? 0 : 1).ThenBy(m => Distance2(m.X - home.Item1, m.Y - home.Item2)).FirstOrDefault();
+        return _units.Values.Where(m => !m.Dead && !m.Removed && GetResourceAmount(m) > 0 && GetPlayerId(m.Owner) >= 24 && !halls.Any(h => Distance2(h.X - m.X, h.Y - m.Y) <= TownReach * TownReach))
+            .OrderBy(m => land is null || OnLand(land, m.X, m.Y) ? 0 : 1).ThenBy(m => Distance2(m.X - home.Item1, m.Y - home.Item2)).FirstOrDefault(m => !NoRoom(m));
     }
 
     // The walkable cells of the pathing grid joined to a place, by eight neighbours as a walker's search goes; found once a place, as the
@@ -308,31 +308,48 @@ public sealed partial class GameNatives
     {
         if (peon is null || FreeMine() is not { } mine || Data.Object(ObjectKind.Unit, id) is not { } type) return false;
         if (Mine(Ai).Any(w => w.Order == id)) return true; // a worker is on its way to build it
-        var from = Towns() is [var town, ..] ? town : WarOf(Ai).Home;
-        var (dx, dy) = (from.Item1 - mine.X, from.Item2 - mine.Y);
-        var length = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1);
-        var away = mine.Type.Real(Collision) + type.Real(Collision) + 60;
-        // On out from the mine until the worker can stand there (D821): Korea's haunted mine site touched the mine's footprint, and no way ends on it
         if (!CanPay(Ai, type.Integer(Cost), type.Integer(LumberCost))) return false;
         if (BuiltOnUnit(type))
         {
+            var from = Towns() is [var town, ..] ? town : WarOf(Ai).Home;
+            var (dx, dy) = (from.Item1 - mine.X, from.Item2 - mine.Y);
+            var length = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1);
+            var away = mine.Type.Real(Collision) + type.Real(Collision) + 60;
+            // On out from the mine until the worker can stand there (D821): Korea's haunted mine site touched the mine's footprint, and no way ends on it
             for (var more = 0; more < 128 && Blocked(peon, mine.X + dx / length * away, mine.Y + dy / length * away); more += 16) away += 16;
             return IssueBuildOrderById(peon, id, mine.X + dx / length * away, mine.Y + dy / length * away);
         }
-        if (ExpansionSite(peon, type, mine, from.Item1, from.Item2, away) is var (x, y)) return IssueBuildOrderById(peon, id, x, y);
-        _noSite[(Ai, mine)] = Seconds + NoSiteSeconds;
+        if (ExpansionSite(peon, type, mine) is var (x, y)) return IssueBuildOrderById(peon, id, x, y);
+        _noSite[(Ai, mine)] = (Seconds + NoSiteSeconds, type);
         return false;
     }
 
-    // The mines a player found no place for a hall at, which it passes over until then: trees round them may be cut meanwhile
+    // The mines a player found no place for a hall at, with the hall, and when it looks again: trees round them may be cut meanwhile
     const double NoSiteSeconds = 120;
-    readonly Dictionary<(player, unit), double> _noSite = [];
+    readonly Dictionary<(player, unit), (double Until, GameObject Hall)> _noSite = [];
+
+    // Whether the player found no place for its hall at the mine. When it is time to look again it looks before it takes the mine up again:
+    // a nearer mine with no room would else keep it from one that has room, and have its script save for a hall it can't build
+    bool NoRoom(unit mine)
+    {
+        if (!_noSite.TryGetValue((Ai, mine), out var found)) return false;
+        if (Seconds < found.Until) return true;
+        if (Mine(Ai).Where(IsWorker).OrderBy(w => w.Id).FirstOrDefault() is { } worker && ExpansionSite(worker, found.Hall, mine) is not null)
+        {
+            _noSite.Remove((Ai, mine));
+            return false;
+        }
+        _noSite[(Ai, mine)] = (Seconds + NoSiteSeconds, found.Hall);
+        return true;
+    }
 
     // The nearest place on the build grid to the mine, still in its town, that the game takes the hall's order at and the worker can stand
     // on, on the mine's own ground; of two as near the one nearer the way home
-    (float, float)? ExpansionSite(unit peon, GameObject type, unit mine, float homeX, float homeY, float nearest)
+    (float, float)? ExpansionSite(unit peon, GameObject type, unit mine)
     {
         const float reach = TownReach - 64;
+        var (homeX, homeY) = Towns() is [var town, ..] ? town : WarOf(Ai).Home;
+        var nearest = mine.Type.Real(Collision) + type.Real(Collision) + 60;
         var around = Around(peon, mine.X, mine.Y, TownReach + Half(FootprintOf(type)));
         var land = WalkerLand(mine.X, mine.Y);
         var places = new List<(float X, float Y, float Away)>();
