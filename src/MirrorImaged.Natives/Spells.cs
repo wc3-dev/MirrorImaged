@@ -152,7 +152,7 @@ public sealed partial class GameNatives
     void Effect(unit caster, ability a, float x, float y, widget? target)
     {
         if (MoreEffect(caster, a, x, y, target)) return;
-        var amount = TagValue(a.Type, "DataA" + a.Level);
+        var amount = Datum(a, 'A');
         switch (a.Type.BaseId)
         {
             case var id when id == Code("AHhb") && target is unit ally && !ally.Dead:
@@ -177,10 +177,10 @@ public sealed partial class GameNatives
                 break;
             case var id when id == Code("Aslo") && target is unit slowed && !slowed.Dead:
                 Hit0(caster, slowed);
-                if (!slowed.Dead) Apply(slowed, caster, SlowBuff, Lasts(a, slowed), false, b => (b.SpeedFactor, b.AttackSpeedBonus) = (1 - amount, -TagValue(a.Type, "DataB" + a.Level)));
+                if (!slowed.Dead) Apply(slowed, caster, SlowBuff, Lasts(a, slowed), false, b => (b.SpeedFactor, b.AttackSpeedBonus) = (1 - amount, -Datum(a, 'B')));
                 break;
             case var id when id == Code("Ablo") && target is unit hasted && !hasted.Dead:
-                Apply(hasted, caster, BloodlustBuff, Lasts(a, hasted), true, b => (b.AttackSpeedBonus, b.SpeedFactor) = (amount, 1 + TagValue(a.Type, "DataB" + a.Level)));
+                Apply(hasted, caster, BloodlustBuff, Lasts(a, hasted), true, b => (b.AttackSpeedBonus, b.SpeedFactor) = (amount, 1 + Datum(a, 'B')));
                 break;
             case var id when id == Code("AHtc"):
                 // Thunder Clap: a hit of 0 and DataA of sonic damage to the foes on the ground in the area, then its buff slows their moving by DataC and

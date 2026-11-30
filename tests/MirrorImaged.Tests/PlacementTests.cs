@@ -237,6 +237,7 @@ public sealed class PlacementTests : IDisposable
     public void A_builder_that_goes_on_its_way_gives_its_cost_back_once() =>
         Assert.Equal([
             "kill: death 1000/1000, 1000/1000", "explode: death 1000/1000, 1000/1000", "remove: 1000/1000", "remove and kill: death 1000/1000, 1000/1000",
+            "kill and remove: death 1000/1000, 1000/1000",
             "later 1000/1000", "timed: death 1000/1000,",
         ], Run("""
             local said
@@ -256,6 +257,7 @@ public sealed class PlacementTests : IDisposable
             go("explode", function(w) SetUnitExploded(w, true) KillUnit(w) end)
             go("remove", RemoveUnit)
             go("remove and kill", function(w) RemoveUnit(w) KillUnit(w) end)
+            go("kill and remove", function(w) KillUnit(w) RemoveUnit(w) end)
             said = nil
             TimerStart(CreateTimer(), 1, false, function()
                 print("later " .. state())

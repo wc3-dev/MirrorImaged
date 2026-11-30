@@ -400,12 +400,13 @@ public sealed partial class GameNatives
             damage += wind.Backstab;
         }
         if (Evades(t, u)) return;
-        var stun = false;
-        PassivesOfAttack(u, t, ranged, ref damage, ref stun);
+        var bash = PassivesOfAttack(u, ranged, ref damage);
+        if (bash is not null && Datum(bash, 'C') is > 0 and var more) Spell(u, t, more, BashDamage);
+        if (t.Dead || t.Removed) return;
         Poison(u, t);
         if (t.Dead) return;
         Strike(new Hit(u, t, damage, true, ranged, Convert<attacktype>(attackType), Convert<damagetype>(NormalDamage), Convert<weapontype>(sound)) { Real = true }, t);
-        if (stun && !t.Dead) Apply(t, u, StunBuff, StunSeconds(u, t), false, b => b.Stun = true);
+        if (bash is not null && !t.Dead) Apply(t, u, BuffOf(bash, 0), Lasts(bash, t), false, b => b.Stun = true);
         if (!ranged && !u.Dead && t.Abilities.Find(x => x.Type.BaseId == Code("AEah")) is { } thorns) Strike(new Hit(t, u, damage * Datum(thorns, 'A'), false, false, Convert<attacktype>(0), Convert<damagetype>(14), Convert<weapontype>(0)) { Real = true }, u);
         if (!t.Dead) HitBack(t, u);
     }

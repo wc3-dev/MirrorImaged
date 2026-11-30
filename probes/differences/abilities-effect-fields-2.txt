@@ -1,0 +1,6 @@
+# Where MirrorImaged differs from the game's lines in expected/abilities-effect-fields-2.txt, in order, with why (decisions D121): a line
+# starting - is the game's, + MirrorImaged's. A note starts "# ".
+
+# Holy Light's amount, -100 as set, is the same. The game's footman got 0.50 back by itself in the 2 s; here no unit's life regenerates.
+- Units-95 life after 200.50
++ Units-95 life after 200.00
