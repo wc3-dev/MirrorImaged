@@ -74,11 +74,17 @@ public sealed partial class GameNatives
             (x, y) = (under.X, under.Y);
             RemoveUnit(under);
         }
-        if (Create(worker.Owner, id, x, y, 270, id) is not { } building) return false;
+        // The cost is spent before the building enters the world, as a region's filter may kill the worker then
+        (var paid, worker.Paid) = (worker.Paid, null);
+        if (Create(worker.Owner, id, x, y, 270, id) is not { } building)
+        {
+            worker.Paid = paid;
+            return false;
+        }
         if (under is not null) SetResourceAmount(building, left);
         building.Constructing = true;
         building.Builder = worker;
-        (worker.Building, worker.Paid) = (building, null);
+        worker.Building = building;
         building.Life = Math.Max(building.MaxLife * StartLifeShare, 1);
         // The food a building makes counts when it is done
         worker.Owner.States[FoodCap] -= type.Integer(FoodMadeField);

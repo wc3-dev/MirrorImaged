@@ -130,6 +130,8 @@ public sealed partial class GameNatives
         {
             // A build order: walk to the site, then make the building and stay with it until it is done
             if (u.Building is { Constructing: true }) return true;
+            // Its cost given back, as it died on the way (a hero its ankh brought back keeps its order): nothing is built for free
+            if (u.Paid is null) return Finish(u);
             if (Distance2(u.OrderX - u.X, u.OrderY - u.Y) > BuildReach * BuildReach) return Walk(u, u.OrderX, u.OrderY, follow: true);
             return !SiteTaken(u, order, u.OrderX, u.OrderY) && Place(u, order, u.OrderX, u.OrderY) || Finish(u);
         }

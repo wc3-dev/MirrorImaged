@@ -5,7 +5,7 @@ namespace MirrorImaged.Natives;
 
 public partial class unit
 {
-    internal (int Gold, int Lumber)? Paid;            // what the building a worker is on its way to make cost
+    internal (player By, int Gold, int Lumber)? Paid; // what the building a worker is on its way to make cost, and who paid it
 }
 
 // Where a worker may be sent to build, as game-facts' "Where a building can be placed (11-28)" and probe units-build-places measure it:
@@ -143,17 +143,20 @@ public sealed partial class GameNatives
             Finish(builder);
             return;
         }
-        builder.Paid = (gold, lumber);
+        Refund(builder); // a build order given as the last one's cost came back
+        builder.Paid = (builder.Owner, gold, lumber);
         Pay(builder.Owner, gold, lumber);
     }
 
-    // A worker that won't start its building has all it paid given back, with no cancel event
+    // A worker that won't start its building has its whole cost given back, with no cancel event: when it is ordered elsewhere, killed
+    // (before its death event) or removed. It goes to the player who paid, whoever owns the worker by then (not measured), and where
+    // it comes among a death's other events isn't measured
     void Refund(unit builder)
     {
-        if (builder.Paid is not var (gold, lumber)) return;
+        if (builder.Paid is not var (by, gold, lumber)) return;
         builder.Paid = null;
-        SetPlayerState(builder.Owner, Convert<playerstate>(Gold), builder.Owner.States[Gold] + gold);
-        SetPlayerState(builder.Owner, Convert<playerstate>(Lumber), builder.Owner.States[Lumber] + lumber);
+        SetPlayerState(by, Convert<playerstate>(Gold), by.States[Gold] + gold);
+        SetPlayerState(by, Convert<playerstate>(Lumber), by.States[Lumber] + lumber);
     }
 
     // A building with Blight Growth blights the ability's area round it, as far as SetBlight reaches for that radius, once the growth has

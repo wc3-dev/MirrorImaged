@@ -17,6 +17,8 @@ public sealed class PlacementTests : IDisposable
         const string All = "hhou,hbar,htow,otrb,uzig,unpl";
         var data = new StandardData()
             .Add(ObjectKind.Unit, "hpea", Values($"unam=Peasant;uhpm=220;umvs=190;umvt=foot;ubui={All};uaen=0;ucol=16"))
+            .Add(ObjectKind.Unit, "Hpal", Values("unam=Paladin;uhpm=100;umvs=270;umvt=foot;ubui=hhou;uaen=0;ucol=32;ustr=20;uagi=10;uint=10;uabi=AInv"))
+            .Add(ObjectKind.Item, "ankh", Values("unam=Ankh;icla=Charged;iuse=1;iper=1;iusa=1;iabi=AIrc"))
             .Add(ObjectKind.Unit, "hfoo", Values("unam=Footman;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=31"))
             .Add(ObjectKind.Unit, "hrif", Values("unam=Rifleman;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=32"))
             .Add(ObjectKind.Unit, "otau", Values("unam=Tauren;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=48"))
@@ -32,6 +34,9 @@ public sealed class PlacementTests : IDisposable
         Building("htow", "16x16Simple.tga", 16, "uabi=Argl");
         Building("unpl", "UndeadNecropolis.tga", 16, "uabi=Abgl");
         Building("ngol", "16x16Goldmine.tga", 16, "uabi=Agld");
+        foreach (var (id, column, ability) in new[] { ("Ircd", "DataA", "AIrc"), ("irc2", "DataB", "AIrc") })
+            data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "unreal", false, [Ids.Of(ability)]));
+        data.Add(ObjectKind.Ability, "AIrc", Values("alev=1;Ircd:1=7;irc2:1=500")).Add(ObjectKind.Ability, "AInv", Values("code=AInv;alev=1"));
         foreach (var (id, column) in new[] { ("aare", "Area"), ("adur", "Dur"), ("Bgl1", "DataA") })
             data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "unreal", false, []));
         data.Add(ObjectKind.Ability, "Agld", Values("code=Agld;alev=1")).Add(ObjectKind.Ability, "Argl", Values("code=Artn;alev=1"))
@@ -226,6 +231,94 @@ public sealed class PlacementTests : IDisposable
             TriggerAddAction(t, function() print("event") end)
             TimerStart(CreateTimer(), 1, false, function() print(GetUnitCurrentOrder(w) .. " " .. state()) end)
             """, 2));
+
+    // game-facts, What changes a player's gold and lumber (11-29): back before a killed builder's death event and inside RemoveUnit
+    [Fact]
+    public void A_builder_that_goes_on_its_way_gives_its_cost_back_once() =>
+        Assert.Equal([
+            "kill: death 1000/1000, 1000/1000", "explode: death 1000/1000, 1000/1000", "remove: 1000/1000", "remove and kill: death 1000/1000, 1000/1000",
+            "later 1000/1000", "timed: death 1000/1000,",
+        ], Run("""
+            local said
+            local t = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_DEATH, nil)
+            TriggerAddAction(t, function()
+                if said then said = said .. " death " .. state() .. "," else print("timed: death " .. state() .. ",") end
+            end)
+            local function go(name, f)
+                local w = make("hpea", 800, 800)
+                IssueBuildOrder(w, "hhou", 0, 0)
+                said = name .. ":"
+                f(w)
+                print(said .. " " .. state())
+            end
+            go("kill", KillUnit)
+            go("explode", function(w) SetUnitExploded(w, true) KillUnit(w) end)
+            go("remove", RemoveUnit)
+            go("remove and kill", function(w) RemoveUnit(w) KillUnit(w) end)
+            said = nil
+            TimerStart(CreateTimer(), 1, false, function()
+                print("later " .. state())
+                local w = make("hpea", 800, 800)
+                IssueBuildOrder(w, "hhou", 0, 0)
+                UnitApplyTimedLife(w, FourCC("BTLF"), 1)
+            end)
+            """, 4));
+
+    // Not measured: whoever paid gets it back
+    [Theory]
+    [InlineData("IssueImmediateOrder(w, 'stop')")]
+    [InlineData("KillUnit(w)")]
+    [InlineData("RemoveUnit(w)")]
+    public void The_player_who_paid_gets_the_cost_back_for_a_builder_given_away_on_its_way(string end) =>
+        Assert.Equal(["920/980 0", "1000/1000 0"], Run($"""
+            local w = make("hpea", 800, 800)
+            IssueBuildOrder(w, "hhou", 0, 0)
+            SetUnitOwner(w, e, true)
+            print(state() .. " " .. GetPlayerState(e, PLAYER_STATE_RESOURCE_GOLD))
+            {end}
+            print(state() .. " " .. GetPlayerState(e, PLAYER_STATE_RESOURCE_GOLD))
+            """));
+
+    [Theory]
+    [InlineData("EVENT_PLAYER_UNIT_CONSTRUCT_START")]
+    [InlineData(null)]
+    public void Nothing_comes_back_once_construction_has_started(string? inEvent) =>
+        Assert.Equal(["920/980", "920/980"], Run($$"""
+            local w = make("hpea", 100, 0)
+            local function kill() KillUnit(w) print(state()) end
+            if "{{inEvent}}" ~= "" then
+                local t = CreateTrigger()
+                TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_CONSTRUCT_START, nil)
+                TriggerAddAction(t, kill)
+            else
+                -- a region's filter runs as the building enters the world, before its start event
+                local t, r = CreateTrigger(), CreateRegion()
+                RegionAddRect(r, Rect(-32, -32, 32, 32))
+                TriggerRegisterEnterRegion(t, r, Filter(function() if GetUnitTypeId(GetFilterUnit()) == FourCC("hhou") then kill() end return false end))
+            end
+            IssueBuildOrder(w, "hhou", 0, 0)
+            TimerStart(CreateTimer(), 2, false, function() print(state()) end)
+            """, 3));
+
+    [Fact]
+    public void A_hero_its_ankh_brings_back_builds_nothing_for_the_cost_it_gave_back() =>
+        Assert.Equal(["920/980", "1000/1000 false", "true 0 1000/1000 0"], Run("""
+            local h = make("Hpal", 800, 0)
+            SetItemCharges(UnitAddItemById(h, FourCC("ankh")), 1)
+            IssueBuildOrder(h, "hhou", 0, 0)
+            print(state())
+            KillUnit(h)
+            print(state() .. " " .. tostring(UnitAlive(h)))
+            -- the engine rests while nothing moves, and the hero comes back 7 s later
+            TimerStart(CreateTimer(), 8, false, function() IssuePointOrder(worker, "move", 1000, -1900) end)
+            TimerStart(CreateTimer(), 12, false, function()
+                local g, farms = CreateGroup(), 0
+                GroupEnumUnitsOfPlayer(g, p, nil)
+                ForGroup(g, function() if GetUnitTypeId(GetEnumUnit()) == FourCC("hhou") then farms = farms + 1 end end)
+                print(tostring(UnitAlive(h)) .. " " .. GetUnitCurrentOrder(h) .. " " .. state() .. " " .. farms)
+            end)
+            """, 13));
 
     [Fact]
     public void A_queued_build_order_refused_at_its_turn_gives_way_to_the_next() =>
