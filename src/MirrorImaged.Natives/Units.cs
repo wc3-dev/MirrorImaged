@@ -141,6 +141,7 @@ public sealed partial class GameNatives
     {
         if (whichUnit is null || whichUnit.Removed) return;
         whichUnit.Removed = true;
+        Refund(whichUnit);
         GoneAfterStep(whichUnit);
     }
 
@@ -205,6 +206,7 @@ public sealed partial class GameNatives
         Counting(u, -1);
         StateChanged(u, LifeState, life, 0);
         Undefend(u, Defends(u));
+        Refund(u);
         if (!Reincarnate(u))
         {
             FireUnit(new(u, Killer: killer), UnitDeath, PlayerUnitDeath);

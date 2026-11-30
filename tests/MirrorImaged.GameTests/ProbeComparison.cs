@@ -128,7 +128,7 @@ public static class ProbeComparison
     public static string Source(string name) => IsJass(name) ? ProbeMap.JassSource(name) : ProbeMap.Source(name);
 
     /// <summary>Whether a probe runs on the map with a computer and named slots (decisions D140).</summary>
-    public static bool WithComputer(string name) => name is "events" or "lobby" or "data-names" or "units-cripple" or "abilities-effect-fields-2";
+    public static bool WithComputer(string name) => name is "events" or "lobby" or "data-names" or "units-cripple" or "units-build-places" or "abilities-effect-fields-2";
 
     /// <summary>
     /// Whether a probe reads the game's data: W2-1's, W2-2's, W2-3's and W2-4's probes, W2-7's abilities probes, W5-2's
@@ -142,8 +142,8 @@ public static class ProbeComparison
         || name.StartsWith("abilities", StringComparison.Ordinal) || name == "files";
 
     /// <summary>
-    /// How a probe's map is changed, if it is: the data probes' info, strings and object data (decisions D213), and
-    /// terrain-edge's ground.
+    /// How a probe's map is changed, if it is: the data probes' info, strings and object data (decisions D213),
+    /// terrain-edge's ground and units-blight-growth's size.
     /// </summary>
     public static Action<Map>? Change(string name) => name switch
     {
@@ -153,8 +153,18 @@ public static class ProbeComparison
         "data-sets-fk" => DataProbeMaps.ForsakenKingdom,
         "data-names" => DataProbeMaps.Names,
         "terrain-edge" => Plane,
+        "units-blight-growth" => Wide,
         _ => null,
     };
+
+    // A map of 64 by 64 tiles, as a Necropolis's blight and the ground past it don't fit on the probes' 32 by 32
+    static void Wide(Map map)
+    {
+        var (info, wide) = (map.Info!, MapFactory.Info(64, 64));
+        (info.CameraBounds, info.CameraBoundsComplements) = (wide.CameraBounds, wide.CameraBoundsComplements);
+        (info.PlayableMapAreaWidth, info.PlayableMapAreaHeight) = (wide.PlayableMapAreaWidth, wide.PlayableMapAreaHeight);
+        map.Environment = MapFactory.Environment(info);
+    }
 
     // The ground of probe terrain-edge: each corner of the 128 grid at x * 8 + y * 32 (War3Net's Height is in 128s)
     static void Plane(Map map)

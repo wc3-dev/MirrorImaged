@@ -1,0 +1,87 @@
+# Where MirrorImaged differs from the game's lines in expected/units-build-places.txt, in order, with why (decisions D121): a line
+# starting - is the game's, + MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# The player's own footman on the site (D945): the order is taken in both. In the game the Farm starts and the footman stands 226 away after (another run's 193, so how far it is pushed isn't settled); pushing isn't modelled, the builder here stops beside the footman, and its money comes back.
+- Pathing-25 own footman at the Farm's middle: 226 away 0.5 s after the start
+- Pathing-25 own footman at the Farm's middle: 226 away 2 s after the start
+- Pathing-21 push job ans t stood -384,128
++ Pathing-21 push job ans t stood none
+# Walking: the game's builder is a little slower in its first second.
+- Pathing-20 builder 1 s later: order 1751674741 is the Farm's type t string '' distance 1933
++ Pathing-20 builder 1 s later: order 1751674741 is the Farm's type t string '' distance 1931
+# Not explained (D941): the other measurement, at 69,221 places on another map, has a Farm refused to 304 from a Town Hall or a gold mine and two Town Halls to 496, whoever owns them, and MirrorImaged follows it. These answers, and Pathing-28's three below, are what the same rule gives for an obstacle 64 from where it was asked for; the script doesn't read where it stood.
+- Pathing-22 own Town Hall at 0,0, x: hhou 128,0:f/f 192,0:f/f 240,0:f/f 255,0:f/f 256,0:t/f 300,0:t/f 304,0:t/f 319,0:t/f 320,0:t/t 384,0:t/t
++ Pathing-22 own Town Hall at 0,0, x: hhou 128,0:f/f 192,0:f/f 240,0:f/f 255,0:f/f 256,0:f/f 300,0:f/f 304,0:f/f 319,0:f/f 320,0:t/t 384,0:t/t
+- Pathing-22 gold mine at 0,0, x: hhou 128,0:f/f 192,0:f/f 240,0:f/f 255,0:f/f 256,0:t/f 300,0:t/f 304,0:t/f 319,0:t/f 320,0:t/t 384,0:t/t
++ Pathing-22 gold mine at 0,0, x: hhou 128,0:f/f 192,0:f/f 240,0:f/f 255,0:f/f 256,0:f/f 300,0:f/f 304,0:f/f 319,0:f/f 320,0:t/t 384,0:t/t
+- Pathing-22 other player's Town Hall at -256,0, x: htow -64,0:f/f 0,0:f/f 128,0:f/f 192,0:t/f 255,0:t/f 256,0:t/t
++ Pathing-22 other player's Town Hall at -256,0, x: htow -64,0:f/f 0,0:f/f 128,0:f/f 192,0:f/f 255,0:f/f 256,0:t/t
+# Where the enemy stood (D945): the Barracks's builder stands at 79, 5 here, still on its order as its building was removed in its start event, and a unit made beside it is moved to the nearest clear place (x is where it stood), which the game didn't do. By the unit's square at the game's x the answers are the game's; the unit tests check them.
+- Pathing-25 enemy hfoo size 31 at x 96 (cell edge 64 + size + 1): ans t
++ Pathing-25 enemy hfoo size 31 at x 144 (cell edge 64 + size + 1): ans t
+- Pathing-25 enemy hfoo size 31 at x 103 (cell edge 64 + size + 8): ans t
++ Pathing-25 enemy hfoo size 31 at x 151 (cell edge 64 + size + 8): ans t
+- Pathing-25 enemy hrif size 32 at x 96 (cell edge 64 + size + 0): ans t
++ Pathing-25 enemy hrif size 32 at x 160 (cell edge 64 + size + 0): ans t
+- Pathing-25 enemy hrif size 32 at x 97 (cell edge 64 + size + 1): ans t
++ Pathing-25 enemy hrif size 32 at x 161 (cell edge 64 + size + 1): ans t
+- Pathing-25 enemy hrif size 32 at x 104 (cell edge 64 + size + 8): ans t
++ Pathing-25 enemy hrif size 32 at x 168 (cell edge 64 + size + 8): ans t
+- Pathing-25 enemy otau size 48 at x 108 (cell edge 64 + size + -4): ans f
++ Pathing-25 enemy otau size 48 at x 188 (cell edge 64 + size + -4): ans t
+- Pathing-25 enemy otau size 48 at x 111 (cell edge 64 + size + -1): ans f
++ Pathing-25 enemy otau size 48 at x 191 (cell edge 64 + size + -1): ans t
+- Pathing-25 enemy otau size 48 at x 112 (cell edge 64 + size + 0): ans f
++ Pathing-25 enemy otau size 48 at x 176 (cell edge 64 + size + 0): ans t
+- Pathing-25 enemy otau size 48 at x 113 (cell edge 64 + size + 1): ans f
++ Pathing-25 enemy otau size 48 at x 177 (cell edge 64 + size + 1): ans t
+- Pathing-25 enemy otau size 48 at x 120 (cell edge 64 + size + 8): ans f
++ Pathing-25 enemy otau size 48 at x 184 (cell edge 64 + size + 8): ans t
+- Pathing-25 enemy nmgd size 64 at x 124 (cell edge 64 + size + -4): ans f
++ Pathing-25 enemy nmgd size 64 at x 195 (cell edge 64 + size + -4): ans t
+- Pathing-25 enemy nmgd size 64 at x 127 (cell edge 64 + size + -1): ans f
++ Pathing-25 enemy nmgd size 64 at x 198 (cell edge 64 + size + -1): ans t
+- Pathing-25 enemy nmgd size 64 at x 128 (cell edge 64 + size + 0): ans t
++ Pathing-25 enemy nmgd size 64 at x 192 (cell edge 64 + size + 0): ans t
+- Pathing-25 enemy nmgd size 64 at x 129 (cell edge 64 + size + 1): ans t
++ Pathing-25 enemy nmgd size 64 at x 193 (cell edge 64 + size + 1): ans t
+- Pathing-25 enemy nmgd size 64 at x 136 (cell edge 64 + size + 8): ans t
++ Pathing-25 enemy nmgd size 64 at x 191 (cell edge 64 + size + 8): ans t
+- Pathing-25 enemy nfro size 16 at x 76 (cell edge 64 + size + -4): ans f
++ Pathing-25 enemy nfro size 16 at x 140 (cell edge 64 + size + -4): ans t
+- Pathing-25 enemy nfro size 16 at x 79 (cell edge 64 + size + -1): ans f
++ Pathing-25 enemy nfro size 16 at x 15 (cell edge 64 + size + -1): ans f
+- Pathing-25 enemy nfro size 16 at x 80 (cell edge 64 + size + 0): ans f
++ Pathing-25 enemy nfro size 16 at x 144 (cell edge 64 + size + 0): ans t
+- Pathing-25 enemy nfro size 16 at x 81 (cell edge 64 + size + 1): ans f
++ Pathing-25 enemy nfro size 16 at x 145 (cell edge 64 + size + 1): ans t
+- Pathing-25 enemy nfro size 16 at x 88 (cell edge 64 + size + 8): ans f
++ Pathing-25 enemy nfro size 16 at x 152 (cell edge 64 + size + 8): ans t
+- Pathing-25 enemy nwlg size 47 at x 107 (cell edge 64 + size + -4): ans t
++ Pathing-25 enemy nwlg size 47 at x 171 (cell edge 64 + size + -4): ans t
+- Pathing-25 enemy nwlg size 47 at x 110 (cell edge 64 + size + -1): ans t
++ Pathing-25 enemy nwlg size 47 at x 174 (cell edge 64 + size + -1): ans t
+- Pathing-25 enemy nwlg size 47 at x 111 (cell edge 64 + size + 0): ans t
++ Pathing-25 enemy nwlg size 47 at x 175 (cell edge 64 + size + 0): ans t
+- Pathing-25 enemy nwlg size 47 at x 112 (cell edge 64 + size + 1): ans t
++ Pathing-25 enemy nwlg size 47 at x 160 (cell edge 64 + size + 1): ans t
+- Pathing-25 enemy nwlg size 47 at x 119 (cell edge 64 + size + 8): ans t
++ Pathing-25 enemy nwlg size 47 at x 167 (cell edge 64 + size + 8): ans t
+# The size of the blight disc isn't settled (D946): radius 192 reached -384 to 248 here in the game, -320 to 256 on another map and -128 to 120 in MirrorImaged. A Ziggurat is taken where all its cells are blighted in both, so its answers differ with the disc.
+- Pathing-26 SetBlight radius 192 at 0,0, IsPointBlighted at the cell middles x -400 to 432 step 32, y 16: .bbbbbbbbbbbbbbbbbbbb......
++ Pathing-26 SetBlight radius 192 at 0,0, IsPointBlighted at the cell middles x -400 to 432 step 32, y 16: .........bbbbbbbb..........
+- Pathing-26 blighted along y 0 from x -384 to 248 (step 8)
++ Pathing-26 blighted along y 0 from x -128 to 120 (step 8)
+- Pathing-26 on the blight, Ziggurat uzig x: uzig -320,0:f/f -288,0:t/f -256,0:t/f -224,0:t/f -192,0:t/f -160,0:t/f -128,0:t/f -96,0:t/f -64,0:t/f -32,0:t/f 0,0:t/f 32,0:t/f 64,0:t/f 96,0:t/f 128,0:t/f 160,0:t/f 192,0:f/f 224,0:f/f
++ Pathing-26 on the blight, Ziggurat uzig x: uzig -320,0:f/f -288,0:f/f -256,0:f/f -224,0:f/f -192,0:f/f -160,0:f/f -128,0:f/f -96,0:f/f -64,0:f/f -32,0:t/f 0,0:t/f 32,0:t/f 64,0:f/f 96,0:f/f 128,0:f/f 160,0:f/f 192,0:f/f 224,0:f/f
+- Pathing-26 on the blight, Ziggurat uzig y -64 x: uzig -256,-64:f/f -192,-64:f/f -128,-64:t/f -64,-64:t/f 0,-64:t/f 64,-64:t/f 128,-64:t/f 192,-64:f/f 256,-64:f/f
++ Pathing-26 on the blight, Ziggurat uzig y -64 x: uzig -256,-64:f/f -192,-64:f/f -128,-64:f/f -64,-64:f/f 0,-64:f/f 64,-64:f/f 128,-64:f/f 192,-64:f/f 256,-64:f/f
+- Pathing-26 on the blight, Ziggurat uzig y 64 x: uzig -256,64:f/f -192,64:f/f -128,64:t/f -64,64:t/f 0,64:t/f 64,64:t/f 128,64:t/f 192,64:f/f 256,64:f/f
++ Pathing-26 on the blight, Ziggurat uzig y 64 x: uzig -256,64:f/f -192,64:f/f -128,64:f/f -64,64:f/f 0,64:f/f 64,64:f/f 128,64:f/f 192,64:f/f 256,64:f/f
+# Not explained, as Pathing-22's (D941): the mine above is 704 away on the build grid (768 one step on), the Necropolis's touches it at 512, and the Tree of Life's overlaps it at 400 (one step on it touches).
+- Pathing-28 Town Hall: htow with a ngol above, distance:answer 749:t 768:t
++ Pathing-28 Town Hall: htow with a ngol above, distance:answer 749:f 768:t
+- Pathing-28 Necropolis: unpl with a ngol to the left, distance:answer 200:f 300:f 400:f 500:f 512:f 576:t 640:t 700:t 768:t
++ Pathing-28 Necropolis: unpl with a ngol to the left, distance:answer 200:f 300:f 400:f 500:f 512:t 576:t 640:t 700:t 768:t
+- Pathing-28 Tree of Life: etol with a ngol to the left, distance:answer 200:f 300:f 400:t 500:t 512:t 576:t 640:t 700:t 768:t
++ Pathing-28 Tree of Life: etol with a ngol to the left, distance:answer 200:f 300:f 400:f 500:t 512:t 576:t 640:t 700:t 768:t
