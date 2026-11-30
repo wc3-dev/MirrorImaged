@@ -99,8 +99,15 @@ public sealed partial class GameNatives
         if (u.HarvestEnds == 0) u.HarvestEnds = Seconds;
         if (Seconds < u.HarvestEnds) return true;
         u.CarryGold = 0;
+        var replaced = u.Replaced;
         SetDestructableLife(tree, tree.Life - 1);
         u.CarryLumber++;
+        // An order given as the tree falls stays, and starts its own work
+        if (!Unchanged(u, replaced))
+        {
+            u.HarvestEnds = 0;
+            return true;
+        }
         var cooldown = BlzGetUnitWeaponRealField(u, Convert<unitweaponrealfield>(Code("ua1c")), 1);
         u.HarvestEnds = Seconds + (cooldown > 0 ? cooldown : 1);
         if (u.CarryLumber < Load(u, LumberLoad) && !SpentTarget(this, tree)) return true;
@@ -152,10 +159,13 @@ public sealed partial class GameNatives
         if (u.CarryGold + u.CarryLumber == 0 || DropOff(u) is not { } hall) return Finish(u);
         var reach = hall.Type.Real(Collision) + 100;
         if (Distance2(hall.X - u.X, hall.Y - u.Y) > reach * reach) return Walk(u, hall.X, hall.Y, follow: true);
+        var replaced = u.Replaced;
         SetPlayerState(u.Owner, Convert<playerstate>(Gold), u.Owner.States[Gold] + u.CarryGold);
         SetPlayerState(u.Owner, Convert<playerstate>(Lumber), u.Owner.States[Lumber] + u.CarryLumber);
         u.Owner.GoldMined += u.CarryGold;
         (u.CarryGold, u.CarryLumber) = (0, 0);
+        // An order given as the load comes in stays: the worker doesn't go back
+        if (!Unchanged(u, replaced)) return true;
         if (SpentTarget(this, u.HarvestTarget)) return Finish(u);
         u.Order = OrderHarvest;
         u.OrderTarget = u.HarvestTarget;

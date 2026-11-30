@@ -32,7 +32,9 @@ public sealed partial class GameNatives
         if (whichUnit is null || order == 0 || !Takes(whichUnit, order)) return false;
         if (BeetlesOrder(whichUnit, ref order, ref x, ref y, ref target, ref kind) is { } answer) return answer;
         if (ImmolationOff(whichUnit, order) is { } off) return off;
-        if (Spell(whichUnit, order, out var spell) && spell is null) return false;
+        var casts = Spell(whichUnit, order, out var spell);
+        _itemSpell = null; // it is this order's only, not that of one an action inside its events gives
+        if (casts && spell is null) return false;
         var builds = kind == 1 && IsBuildOrder(order);
         if (builds && !MayBuild(whichUnit, order, x, y)) return false;
         // A building that rallies takes smart as its rally point, the order answering false at a place and true at a unit or tree (probe units-harvest)
@@ -54,7 +56,16 @@ public sealed partial class GameNatives
         }
         // A worker given another order leaves the building it is making, which goes on without it
         if (whichUnit.Building is { } site) (site.Builder, whichUnit.Building) = (null, null);
-        Refund(whichUnit);
+        // Not measured: an order an action gives as the cost comes back is the newer one and stays, with this one answering true and firing no event. Killed
+        // or removed there, the unit isn't given this one, which answers false
+        var replaced = whichUnit.Replaced;
+        if (!Refund(whichUnit))
+        {
+            if (whichUnit.Replaced != replaced) return true;
+            (whichUnit.Casting, whichUnit.UsedItem) = (null, null);
+            return false;
+        }
+        whichUnit.Replaced++;
         var given = whichUnit.Given;
         (whichUnit.Order, whichUnit.OrderX, whichUnit.OrderY, whichUnit.OrderTarget, whichUnit.AttackTarget, whichUnit.OrderKind) = (order == Stop ? 0 : order, x, y, target, null, kind);
         if (order == 851993) (whichUnit.PatrolX, whichUnit.PatrolY) = (whichUnit.X, whichUnit.Y);
@@ -312,8 +323,8 @@ public sealed partial class GameNatives
     {
         if (whichUnit is null) return;
         whichUnit.Order = 0;
-        Refund(whichUnit);
         if (clearQueue) whichUnit.Queue.Clear();
+        Refund(whichUnit); // last, so that the orders an action gives as the cost comes back stay
     }
 
     // ---- What an order event reads

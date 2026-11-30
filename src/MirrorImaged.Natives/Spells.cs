@@ -8,6 +8,7 @@ public partial class unit
     internal ability? Casting;      // the ability its current order casts
     internal Happening? Cast;       // the cast under way, from its channel event until its end cast; null while the unit walks into range
     internal int Given;             // how many orders it has been given, so that a cast's end tells an order given inside its last event
+    internal int Replaced;          // how many of them took the place of its order, as a building's queue, a cancel and a transport's load and unload don't
 }
 
 // The cast flow (probe abilities-cast-timing; decisions D450, D451): an order whose name is the Order of an ability the unit has is a spell order,

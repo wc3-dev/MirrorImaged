@@ -329,6 +329,50 @@ public sealed class PlacementTests : IDisposable
                 .. " " .. tostring(UnitHasItem(w, i)) .. " " .. GetItemCharges(i))
             """));
 
+    // Not measured: an interrupted builder's order ends, so its cost comes back in the call, once, and it builds nothing
+    [Fact]
+    public void A_builder_interrupted_on_its_way_gets_its_cost_back_at_once_and_builds_nothing() =>
+        Assert.Equal(["920/980", "0 1000/1000 1 1", "0 1000/1000 1 1 0 farms"], Run("""
+            local w = make("hpea", 800, 800)
+            IssueBuildOrder(w, "hhou", 0, 0)
+            print(state())
+            local gold, lumber = 0, 0
+            local function count(s, f)
+                local t = CreateTrigger()
+                TriggerRegisterPlayerStateEvent(t, p, s, EQUAL, 1000)
+                TriggerAddAction(t, f)
+            end
+            count(PLAYER_STATE_RESOURCE_GOLD, function() gold = gold + 1 end)
+            count(PLAYER_STATE_RESOURCE_LUMBER, function() lumber = lumber + 1 end)
+            local function all() return GetUnitCurrentOrder(w) .. " " .. state() .. " " .. gold .. " " .. lumber end
+            BlzUnitInterruptAttack(w)
+            print(all())
+            BlzUnitInterruptAttack(w)
+            TimerStart(CreateTimer(), 12, false, function()
+                local g, farms = CreateGroup(), 0
+                GroupEnumUnitsOfPlayer(g, p, nil)
+                ForGroup(g, function() if GetUnitTypeId(GetEnumUnit()) == FourCC("hhou") then farms = farms + 1 end end)
+                print(all() .. " " .. farms .. " farms")
+            end)
+            """, 13));
+
+    // The order an action gives inside the event of what comes back, of the gold or of the lumber, is kept and paid, and the builder carries it out
+    [Theory]
+    [InlineData("GOLD")]
+    [InlineData("LUMBER")]
+    public void An_order_given_as_an_interrupted_builder_s_cost_comes_back_is_kept_and_paid(string state) =>
+        Assert.Equal(["true 920/980", "done 920/980 at 512"], Run($$"""
+            local w = make("hpea", 800, 300)
+            IssueBuildOrder(w, "hhou", 0, 0)
+            local t, d = CreateTrigger(), CreateTrigger()
+            TriggerRegisterPlayerStateEvent(t, p, PLAYER_STATE_RESOURCE_{{state}}, EQUAL, 1000)
+            TriggerAddAction(t, function() DisableTrigger(t) IssueBuildOrder(w, "hhou", 512, 0) end)
+            TriggerRegisterPlayerUnitEvent(d, p, EVENT_PLAYER_UNIT_CONSTRUCT_FINISH, nil)
+            TriggerAddAction(d, function() print("done " .. state() .. " at " .. math.floor(GetUnitX(GetTriggerUnit()))) end)
+            BlzUnitInterruptAttack(w)
+            print(tostring(GetUnitCurrentOrder(w) == FourCC("hhou")) .. " " .. state())
+            """, 14));
+
     // A builder that has begun has spent its cost: a use leaves the building to go on and gives nothing back
     [Fact]
     public void A_builder_that_uses_an_item_at_its_site_gets_nothing_back_and_the_building_goes_on() =>

@@ -202,9 +202,10 @@ public sealed partial class GameNatives
         Wake();
     }
 
-    // The order ends, and an idle unit goes on to acquire the foe again
-    /// <summary>Drops a swing under way, keeping its cooldown, and ends the unit's order and target; an idle unit goes on to find a foe again.</summary>
-    /// <remarks>Close: measured in part (probes/expected/units-resets.txt: attack interrupt); how soon the unit finds a foe again is modelled, not measured.</remarks>
+    // The order ends, and an idle unit goes on to acquire the foe again. A builder on its way gets its cost back last, so that an order an action gives as
+    // the gold comes back is kept (whether the game gives it back here isn't measured)
+    /// <summary>Drops a swing under way, keeping its cooldown, and ends the unit's order and target; an idle unit goes on to find a foe again. A builder on its way gets its cost back.</summary>
+    /// <remarks>Close: measured in part (probes/expected/units-resets.txt: attack interrupt); how soon the unit finds a foe again is modelled, not measured, and neither is that a builder on its way gets its cost back.</remarks>
     [Native(Level.Close, Fact = "probes/expected/units-resets.txt: attack interrupt")]
     public void BlzUnitInterruptAttack(unit? whichUnit)
     {
@@ -212,6 +213,7 @@ public sealed partial class GameNatives
         DropSwing(whichUnit, false);
         (whichUnit.Order, whichUnit.AttackTarget) = (0, null);
         Wake();
+        Refund(whichUnit);
     }
 
     /// <summary>

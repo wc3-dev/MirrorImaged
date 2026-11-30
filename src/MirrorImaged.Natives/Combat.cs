@@ -222,7 +222,7 @@ public sealed partial class GameNatives
     {
         u.Order = 0;
         u.AttackTarget = null;
-        Refund(u);
+        if (!Refund(u)) return true;
         if (u.Queue.Count == 0) return u.Type.Integer(WeaponsOn) != 0 || GetUnitMoveSpeed(u) > 0;
         var (order, x, y, target) = u.Queue[0];
         u.Queue.RemoveAt(0);

@@ -45,6 +45,7 @@ public sealed partial class GameNatives
         if (u.Building is { } site) (site.Builder, u.Building) = (null, null);
         Refund(u);
         if (!Goes()) return false;
+        u.Replaced++;
         (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.AttackTarget, u.OrderKind) = (order, x, y, target, null, kind);
         return true;
     }
