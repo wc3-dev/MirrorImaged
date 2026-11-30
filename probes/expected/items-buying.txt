@@ -1,0 +1,8 @@
+# probes/items-buying.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls at the same places on the
+# same map in the facts check's longer script (one run), without its line prefixes. The answers read no data that differs between the modes.
+buy 0.5 s after the shop was made false events 0
+buy at 0.85 s false  fired for /
+gold taken 0 slots nil,nil,nil,nil,nil,nil nil,nil,nil,nil,nil,nil
+out of stock false false events 0
+buy with six slots full, no bag false events 0
+buy with bag, six full false  inv 6 slot6 nil ext 0

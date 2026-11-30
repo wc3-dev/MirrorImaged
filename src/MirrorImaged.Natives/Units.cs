@@ -8,6 +8,7 @@ public partial class unit
     internal GameObject Type = null!;
     internal player Owner = null!;
     internal float X, Y, Life, MaxLife;
+    internal double Made; // when it was made, in seconds
     internal bool Dead, Removed, Hidden, Invulnerable, Exploded, Paused, GivenWhilePaused, UsesFood = true;
     internal Action? Unpausing; // the order a frame after PauseUnit(false) gives back, until it comes
     internal int HeldGiven = -1; // how many orders it had been given when a pause, a stun or BlzPauseUnitEx began to hold it; -1 while nothing holds it
@@ -71,7 +72,7 @@ public sealed partial class GameNatives
         var hero = IsHero(id);
         var u = Make(new unit
         {
-            Type = type, Owner = owner, X = OnBuildGrid(type, x, true), Y = OnBuildGrid(type, y, false), Skin = skin, HeroLevel = hero ? 1 : 0, Color = owner.Color, Scale = type.Real(ModelScale),
+            Made = Seconds, Type = type, Owner = owner, X = OnBuildGrid(type, x, true), Y = OnBuildGrid(type, y, false), Skin = skin, HeroLevel = hero ? 1 : 0, Color = owner.Color, Scale = type.Real(ModelScale),
             Facing = new(Angle(face)), FlyHeight = type.Real(Code("umvh")),
         });
         (u.Regenerate, u.Regrown, u.ManaTick) = (Regenerate, RegrownMana, _game.Step / Game.Steps(TickSeconds));

@@ -4,7 +4,7 @@
 # Ids: the players' ids start where the game's don't, and InitBlizzard's sounds, rects and units aren't made (D110,
 # D150).
 - handles false 1048736 1048736 1048737 1048738
-+ handles false 1048660 1048660 1048661 1048662
++ handles false 1048663 1048663 1048664 1048665
 
 # Times: here the clock `TimerGetElapsed` reads is in 1/1024 s steps, where the game reads the hundredth or a hair past it (D45, D127;
 # W1-10).

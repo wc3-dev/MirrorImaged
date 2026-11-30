@@ -4,4 +4,4 @@
 # Ids: the players' ids start where the game's don't, and InitBlizzard's sounds, rects and units aren't made (D110,
 # D150).
 - ids: force 1048708, then trigger 1048709, timer 1048711
-+ ids: force 1048632, then trigger 1048633, timer 1048635
++ ids: force 1048635, then trigger 1048636, timer 1048638

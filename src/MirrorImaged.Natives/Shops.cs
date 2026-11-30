@@ -3,12 +3,17 @@ using MirrorImaged.Data;
 namespace MirrorImaged.Natives;
 
 // Shops: a building that lists items (`usei`) or units (`useu`) it sells gives one to a player who orders it, for the price, to the player's unit nearest it
-// within reach; the sell events fire with the item or the unit sold, the shop and the buyer. Close: a shop's stock is not kept (it always has the thing), nor
-// is the stock's wait, and a hero is only bought as the units of a tavern are, for the price (decisions D382).
+// within reach; the sell events fire with the item or the unit sold, the shop and the buyer. An item's fire for the shop's owner, with the gold taken and the
+// item not owned yet, before the buyer picks it up, and one the buyer has no room for isn't sold (game-facts, 11-08 and 11-11). Close: the stock of a
+// shop's own goods is not kept (it always has the thing), nor is its wait, and a hero is only bought as the units of a tavern are, for the price (decisions D382).
+// A buyer with no inventory pays and the item lies where it stands, and a unit's sell events fire for the buyer's player; neither is measured.
 public sealed partial class GameNatives
 {
     const int UnitSell = 286, UnitSellItem = 288, PlayerUnitSell = 269, PlayerUnitSellItem = 271, UnitPawnItem = 294, PlayerUnitPawnItem = 277;
     const float ShopReach = 900;
+
+    // A shop sells no item in its first moments: a buy 0.5 s after it was made was refused, and one at 0.8 s taken (game-facts, 11-08; where between is not measured)
+    const double ShopOpens = 0.8;
     static readonly int ItemsSold = Code("usei"), UnitsSold = Code("useu"), ItemGold = Code("igol"), ItemLumber = Code("ilum");
 
     /// <summary>The item or unit that was bought, in a sell event.</summary>
@@ -36,12 +41,13 @@ public sealed partial class GameNatives
         if ((Listed(shop, ItemsSold, id) || OnSale(shop, id)) && Data.Object(ObjectKind.Item, id) is { } item)
         {
             var (gold, lumber) = (item.Integer(ItemGold), item.Integer(ItemLumber));
-            if (!CanPay(p, gold, lumber)) return false;
+            if (Seconds < shop.Made + ShopOpens - HalfStep || !HasRoom(buyer, item) || !CanPay(p, gold, lumber)) return false;
             Pay(p, gold, lumber);
             if (CreateItem(id, buyer.X, buyer.Y) is not { } made) return false;
+            // Before the events, as blizzard.j's action takes a good a passive shop sold out of its stock
             if (shop.Stocked.TryGetValue(id, out var added)) shop.Stocked[id] = added with { Stock = added.Stock - 1 };
-            UnitAddItem(buyer, made);
-            FireUnit(new(shop, Item: made, Target: buyer), UnitSellItem, PlayerUnitSellItem, p);
+            FireUnit(new(shop, Item: made, Target: buyer), UnitSellItem, PlayerUnitSellItem);
+            if (made.Holder is null) UnitAddItem(buyer, made);
             return true;
         }
         if (Data.Object(ObjectKind.Unit, id) is { } type)
@@ -55,6 +61,9 @@ public sealed partial class GameNatives
         }
         return false;
     }
+
+    // Whether the unit could pick the item up; a unit with no inventory buys it all the same
+    bool HasRoom(unit u, GameObject item) => Size(u) == 0 || item.Integer(ItemPowerup) != 0 || FreeSlot(u) >= 0 || HasBag(u) && Array.IndexOf(u.Bag, null) >= 0;
 
     static readonly int PawnAbility = Code("Apit");
 
