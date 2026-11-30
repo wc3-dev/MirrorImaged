@@ -19,9 +19,24 @@ public sealed class ShopTests : IDisposable
         return values;
     }
 
-    static StandardData Standard() => new StandardData()
+    static StandardData Standard()
+    {
+        var data = Objects();
+        foreach (var (id, field) in new (string, Field)[]
+        {
+            ("code", new("code", PerLevel.None, -1)), ("Neu1", new("DataA", PerLevel.Column, -1, "unreal")), ("Neu2", new("DataB", PerLevel.Column, -1, "int")),
+        })
+            data.Add(ObjectKind.Ability, id, field);
+        return data;
+    }
+
+    static StandardData Objects() => new StandardData()
+        .Add(ObjectKind.Ability, "Aneu", Values("anam=Select Hero;alev=1;code=Aneu;Neu1:1=450;Neu2:1=1"))
+        .Add(ObjectKind.Ability, "Ane2", Values("anam=Select Unit;alev=1;code=Aneu;Neu1:1=450;Neu2:1=16"))
+        .Add(ObjectKind.Unit, "ncmp", Values("unam=Other Interaction;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;uabi=Ane2;ucol=80"))
+        .Add(ObjectKind.Unit, "nabi", Values("unam=No Interaction;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;ucol=80"))
         .Add(ObjectKind.Unit, "hfoo", Values("unam=Footman;uhpm=420;umpm=0;umpi=0;umvs=270;umvt=foot;ugol=135;ufoo=2;uaen=0;ucol=31"))
-        .Add(ObjectKind.Unit, "nmrk", Values("unam=Marketplace;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;uabi=Apit,Asid;ucol=80"))
+        .Add(ObjectKind.Unit, "nmrk", Values("unam=Marketplace;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;uabi=Apit,Asid,Aneu;ucol=80"))
         .Add(ObjectKind.Unit, "ngme", Values("unam=Goblin Merchant;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea,bspd,stwp;ucol=80"))
         .Add(ObjectKind.Ability, "Asid", Values("anam=Sell Items;alev=1"))
         .Add(ObjectKind.Ability, "AInv", Values("anam=Inventory;alev=1"))
@@ -177,14 +192,39 @@ public sealed class ShopTests : IDisposable
         Assert.Equal(["0.5\tfalse\tfalse", "0.85\tfalse\tfalse", "2\tfalse\tfalse", "2.1\ttrue\ttrue\tfalse", "added\ttrue\ttrue\tfalse"], lines);
     }
 
-    // probe items-shop-sales: no unit but a hero buys an item, whatever its inventory, also when it stands nearer, and the hero must be within 350
+    // Where the game's lines leave it open, a buy goes through: an older hero at a new shop buys from just after 0.5 s (game-facts, 11-08, had one at 0.8 s, its hero's
+    // age not written), and a new hero at an older shop at once. Neither is measured
+    [Fact]
+    public void Only_a_shop_and_a_hero_that_are_both_new_are_refused_for_two_seconds()
+    {
+        var lines = Run("""
+            SetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD, 1000)
+            local potion = FourCC("phea")
+            local old = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 2000, 0, 0)
+            CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0)
+            TimerStart(CreateTimer(), 5, false, function()
+                local new = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
+                CreateUnit(Player(0), FourCC("Hpal"), 2100, 0, 0)
+                print("new hero", IssueNeutralImmediateOrderById(Player(0), old, potion))
+                for _, t in ipairs({ 0.5, 0.8 }) do
+                    TimerStart(CreateTimer(), t, false, function() print("new shop", t, IssueNeutralImmediateOrderById(Player(0), new, potion)) end)
+                end
+            end)
+            """, 7);
+
+        Assert.Equal(["new hero\ttrue", "new shop\t0.5\tfalse", "new shop\t0.8\ttrue"], lines);
+    }
+
+    // probe items-shop-sales: at a Marketplace, whose Neutral Building ability has interaction type 1, a footman doesn't buy, with an inventory or without, also when
+    // it stands nearer. The hero must be within the ability's activation radius of 450: the game refused one at 450, 400 and 350, 0.5 s after each step
+    // nearer, and sold at 300, which fits the radius or the range of 350, and the farther is taken
     [Theory]
     [InlineData("hfoo", 100, false)]
     [InlineData("Hpal", 100, true)]
-    [InlineData("Hpal", 349, true)]
-    [InlineData("Hpal", 350, false)]
+    [InlineData("Hpal", 449, true)]
+    [InlineData("Hpal", 450, false)]
     [InlineData("Hpal", 1000, false)]
-    public void Only_a_hero_nearer_than_350_buys_an_item(string unit, int away, bool buys)
+    public void Only_a_hero_within_the_activation_radius_buys_at_a_hero_shop(string unit, int away, bool buys)
     {
         var lines = Run($$"""
             local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
@@ -199,27 +239,50 @@ public sealed class ShopTests : IDisposable
         Assert.Equal([buys ? "true\ttrue\t6\tnil\t200" : "false\tfalse\t6\tnil\t300"], lines);
     }
 
-    // probe items-shop-sales: the nearest hero is the one that buys, so one with six full slots is refused with an empty one farther off
-    [Fact]
-    public void The_nearest_hero_buys_also_when_only_one_farther_off_has_room()
+    // Not measured, so not refused: a footman at a shop with another interaction type (a camp's is 16) or without the ability
+    [Theory]
+    [InlineData("ncmp")]
+    [InlineData("nabi")]
+    public void A_footman_buys_at_a_shop_of_another_kind(string type)
     {
-        var lines = Run("""
-            local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
-            local full, empty = CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0), CreateUnit(Player(0), FourCC("Hpal"), 0, 250, 0)
-            for _ = 1, 6 do UnitAddItemById(full, FourCC("ratc")) end
+        var lines = Run($$"""
+            local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("{{type}}"), 0, 0, 0)
+            local u = CreateUnit(Player(0), FourCC("hfoo"), 100, 0, 0)
+            UnitAddAbility(u, FourCC("AInv"))
             TimerStart(CreateTimer(), 3, false, function()
-                print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitItemInSlot(empty, 0), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
+                print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitItemInSlot(u, 0) ~= nil)
             end)
             """, 4);
 
-        Assert.Equal(["false\tnil\t300"], lines);
+        Assert.Equal(["true\ttrue"], lines);
     }
 
-    // game-facts, 11-08, and the second buy probe items-shop-times had refused: a neutral shop's own good is sold as often as its data's stock says and comes
-    // back one at a time, its replenish time apart, and isn't sold before its start. A player's own shop has no such limit here
+    // probe items-shop-sales: with a full hero nearer, an empty one made 0.5 s before doesn't buy. That an older one would isn't measured: it does here, so that a
+    // buy the game may take isn't refused
     [Theory]
-    [InlineData("Player(PLAYER_NEUTRAL_PASSIVE)", "true false false|false false|true true false|true false|true false")]
-    [InlineData("Player(PLAYER_NEUTRAL_AGGRESSIVE)", "true false false|false false|true true false|true false|true false")]
+    [InlineData(0, "true\tfalse\ttrue\t200")]
+    [InlineData(2.5, "false\tfalse\tfalse\t300")]
+    public void With_a_full_hero_nearer_an_older_empty_one_buys_and_a_new_one_doesnt(double made, string bought)
+    {
+        var lines = Run($$"""
+            local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
+            local full, empty = CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0), nil
+            for _ = 1, 6 do UnitAddItemById(full, FourCC("ratc")) end
+            TimerStart(CreateTimer(), {{made.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, false, function() empty = CreateUnit(Player(0), FourCC("Hpal"), 0, 250, 0) end)
+            TimerStart(CreateTimer(), 3, false, function()
+                print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitHasItem(full, UnitItemInSlot(empty, 0)), UnitItemInSlot(empty, 0) ~= nil, GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
+            end)
+            """, 4);
+
+        Assert.Equal([bought], lines);
+    }
+
+    // game-facts, 11-08 (out of stock, one back after its replenish time, not sold before its start), with the counts of the game's data: a neutral shop's own good
+    // is sold as often as its stock says. It comes back its replenish time after its own sale, the sooner of the two orders the fact leaves open. The second buy refused
+    // in probe items-shop-times fits a stock of 1 but doesn't show it. A player's own shop has no such limit here (not measured)
+    [Theory]
+    [InlineData("Player(PLAYER_NEUTRAL_PASSIVE)", "true false false|false false|true true false|true false|true true")]
+    [InlineData("Player(PLAYER_NEUTRAL_AGGRESSIVE)", "true false false|false false|true true false|true false|true true")]
     [InlineData("Player(1)", "true true true|true true|true true true|true true|true true")]
     public void A_neutral_shops_own_goods_have_a_stock_a_start_and_a_replenish_time(string owner, string bought)
     {

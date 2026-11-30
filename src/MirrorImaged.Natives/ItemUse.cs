@@ -53,7 +53,7 @@ public sealed partial class GameNatives
     }
 
     // Uses the item without a target, which ends the order the unit had: it is idle after it, or takes its next queued order (probe items-use-moving: a hero
-    // on its way stopped, its order 0). An action that gives the unit an order, kills it or takes the item away before the effect ends the use there,
+    // on its way stopped, its order 0; game-facts, 11-05: one on its way to cast dropped its Storm Bolt and stood idle). An action that gives the unit an order, kills it or takes the item away before the effect ends the use there,
     // with the end-cast event when the cast had begun; after the effect the charge is spent all the same
     void Use(unit u, item i, ability a, int order)
     {
@@ -109,11 +109,11 @@ public sealed partial class GameNatives
     /// Uses a carried item: inside the call the order of its slot (852008 and the slot), its ability's cast events, what it
     /// does at the effect, one charge less and the use event with it still in its slot, and for an item out of charges that
     /// perishes the drop event, with its life 0, the item gone after the step. Refused, with no event, for a dead unit, an
-    /// item the unit doesn't carry, a unit whose inventory can't use items, an ability on cooldown, and a heal at full life
+    /// item the unit doesn't carry, a unit whose inventory can't use items, and a heal at full life
     /// or mana (full both when it gives both). It ends the order the unit had, which is idle after it. Of an item's heal and permanent life gain only the gain is cast.
     /// </summary>
-    /// <remarks>Close: measured in part (probes items-use, items-use-moving, items-two-abilities and items-carried). Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured.</remarks>
-    [Native(Level.Close, Fact = "probes items-use, items-use-moving, items-two-abilities and items-carried", Reason = "Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured")]
+    /// <remarks>Close: measured in part (probes items-use, items-use-moving, items-two-abilities and items-carried). Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and its answer during a cooldown, under silence or without the mana (here it is used all the same) or for an inventory that can't use items (its data says so), whether it ends a cast or channel under way, and what an action inside its events changes are not measured.</remarks>
+    [Native(Level.Close, Fact = "probes items-use, items-use-moving, items-two-abilities and items-carried", Reason = "Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and its answer during a cooldown, under silence or without the mana (here it is used all the same) or for an inventory that can't use items (its data says so), whether it ends a cast or channel under way, and what an action inside its events changes are not measured")]
     public bool UnitUseItem(unit? whichUnit, item? whichItem)
     {
         if (whichUnit is null || Live(whichItem) is not { } i || i.Holder != whichUnit || whichUnit.Dead || !UsesItems(whichUnit)) return false;
@@ -123,7 +123,7 @@ public sealed partial class GameNatives
             Spend(whichUnit, i, now: false);
             return true;
         }
-        if (!Ready(whichUnit, ability) || !Helps(whichUnit, ability.Type)) return false;
+        if (!Helps(whichUnit, ability.Type)) return false;
         if (Field(ability, CastTime) > 0) return UseItem(whichUnit, i, 0, 0, 0, null);
         Use(whichUnit, i, ability, ItemOrder + slot);
         return true;

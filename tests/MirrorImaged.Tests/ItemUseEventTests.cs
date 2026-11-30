@@ -177,18 +177,18 @@ public sealed class ItemUseEventTests : IDisposable
         Assert.Equal(["true false false false false false", "false 1 1 100.0"], lines);
     }
 
-    // The ability's cooldown starts at the effect: an item with charges left is refused until it is over
+    // The ability's cooldown starts at the effect, but whether the game refuses a use during it isn't measured, so it doesn't here
     [Fact]
-    public void A_use_starts_the_abilitys_cooldown()
+    public void A_use_starts_the_abilitys_cooldown_and_isnt_refused_during_it()
     {
         var lines = Run("""
             SetWidgetLife(h, 1)
             local i = add("pch3")
-            print(UnitUseItem(h, i), UnitUseItem(h, i), GetItemCharges(i), GetWidgetLife(h))
-            TimerStart(CreateTimer(), 20.5, false, function() print(UnitUseItem(h, i), GetItemCharges(i)) end)
-            """, 21);
+            print(UnitUseItem(h, i), BlzGetUnitAbilityCooldownRemaining(h, FourCC("AIh1")) > 19)
+            print(UnitUseItem(h, i), GetItemCharges(i), GetWidgetLife(h))
+            """);
 
-        Assert.Equal(["true false 2 251.0", "true 1"], lines);
+        Assert.Equal(["true true", "true 1 501.0"], lines);
     }
 
     // probe items-use-moving: a use ends the order the unit had, so a hero on its way stops where it is, its order 0; a queued order comes next

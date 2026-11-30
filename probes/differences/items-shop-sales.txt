@@ -1,6 +1,12 @@
 # Where MirrorImaged differs from the game's lines in expected/items-shop-sales.txt, in order, with why (decisions D121): a line starting - is the game's, +
 # MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
 
+# IssueNeutralImmediateOrderById (Close): a hero set nearer every 0.5 s was refused at 400 and 350 away and sold to at 300 in the game. The range of the shop's
+# Neutral Building ability, 350, fits, and so does its activation radius, 450, if the game takes over a second to notice a hero. The lines don't separate the two,
+# so the buy goes through within the radius here, and no buy the game may take is refused. The places are those asked for; the hero's own weren't read.
+- bought from: 1000 f, 900 f, 800 f, 700 f, 650 f, 600 f, 550 f, 500 f, 450 f, 400 f, 350 f, 300 t
++ bought from: 1000 f, 900 f, 800 f, 700 f, 650 f, 600 f, 550 f, 500 f, 450 f, 400 t, 350 t, 300 t
+
 # IssueNeutralImmediateOrderById (Close): about 62 s into the game, 15 s after it was made, the camp refused its Forest Troll Shadow Priest, which its data puts on
 # sale at 60 s, to a hero 200 away. Why isn't known, so whom a unit's sell event is for isn't measured. Here the camp sells it, without a stock or a start, and the event
 # is the buyer's player's. The unit just bought is then the nearest buyer.

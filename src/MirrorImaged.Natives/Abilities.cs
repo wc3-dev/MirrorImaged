@@ -196,8 +196,8 @@ public sealed partial class GameNatives
     /// carried item's (AIat reads 0 on a carrier of AItc, probe abilities-item); 0 when it lacks both. A unit's own abilities are at level 1, Attack and Move too; a hero's skills it hasn't learned it lacks
     /// (probe abilities).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities (11-08); probe abilities-item (11-28)).</remarks>
-    [Native(Level.Exact, Fact = AbilitiesProbe + "; probe abilities-item (11-28)")]
+    /// <remarks>Close: matches the game wherever its own answer is measured, but which abilities are found by their code is inferred: AInv by a footman's Aihn is, and AIat by a carried item's AItc isn't, taken to be so for every ability a carried item gives.</remarks>
+    [Native(Level.Close, Fact = AbilitiesProbe + "; probe abilities-item (11-28)", Reason = "which abilities are found by their code is inferred: AInv by a footman's Aihn is, and AIat by a carried item's AItc isn't, taken to be so for every ability a carried item gives")]
     public int GetUnitAbilityLevel(unit? whichUnit, int abilcode) =>
         (Find(whichUnit, abilcode) ?? whichUnit?.Abilities.Find(a => !a.OfItem && a.Type.Text(AbilityCode) is { Length: 4 } code && Code(code) == abilcode))?.Level
         ?? (whichUnit?.Buffs.Any(b => b.Id == abilcode) == true ? 1 : 0);

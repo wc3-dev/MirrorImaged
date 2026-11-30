@@ -14,7 +14,7 @@ public partial class unitpool
 
 public partial class unit
 {
-    internal readonly Dictionary<int, (int Stock, int Max, double Open)> Stocked = [];   // the goods AddItemToStock gave a shop: left in stock, its limit, when it is on sale
+    internal readonly Dictionary<int, (int Stock, int Max)> Stocked = [];   // the goods AddItemToStock gave a shop: left in stock and its limit
     internal readonly Dictionary<int, List<double>> Sold = []; // when each of its own goods that were sold is back in stock
 }
 
@@ -152,28 +152,23 @@ public sealed partial class GameNatives
     public unit? PlaceRandomUnit(unitpool? whichPool, player? forWhichPlayer, float x, float y, float facing) =>
         whichPool is not null && Weighted(whichPool.Types) is var id and not 0 ? CreateUnit(forWhichPlayer, id, x, y, facing) : null;
 
-    // ---- Stock (probe items-stock, D796): a good added to a shop with Sell Items is sold as many times as its stock says, from two seconds after the shop was
-    // made (the game's start, for one made there) or from the add: a shop made later didn't sell one 0.85 s after it was made, and one made 2 s before the add
-    // did 0.1 s after it (probes items-buying and items-shop-times), and the shop's own goods are not changed by the natives. Close: a sold-out good is not restocked, and the slots of a card limit nothing here.
+    // ---- Stock (probe items-stock, D796): a good added to a shop with Sell Items is sold as many times as its stock says, once its shop sells
+    // anything (Opens in Shops.cs), and the shop's own goods are not changed by the natives. Close: a sold-out good is not restocked, and the slots of a card limit nothing here.
 
     const string StockFact = "game-facts.md, Orders and events: the stock natives (11-08); probe items-stock (11-21)";
-
-    // A good was refused 2.00 s after its shop was made and sold at 2.05 s, the shop's own and added ones, for shops made at 0, 8 and 8.7 s (probe items-shop-times).
-    // The buyers were made with their shops, so the game may count from when the buyer came instead (not separated)
-    const double StockOpens = 2.03;
     static readonly int SellItems = Code("Asid");
 
     void Stock(unit? shop, int itemId, int current, int stockMax)
     {
-        if (shop is not null && Find(shop, SellItems) is not null) shop.Stocked[itemId] = (Math.Clamp(Math.Min(current, stockMax), 0, int.MaxValue), stockMax, Math.Max(Seconds, shop.Made + StockOpens));
+        if (shop is not null && Find(shop, SellItems) is not null) shop.Stocked[itemId] = (Math.Clamp(Math.Min(current, stockMax), 0, int.MaxValue), stockMax);
     }
 
     IEnumerable<unit> Shops() => _units.Values.Where(u => !u.Removed && Find(u, SellItems) is not null).ToList();
 
-    // An added good that is on sale now
-    bool OnSale(unit shop, int itemId) => shop.Stocked.TryGetValue(itemId, out var added) && added.Stock > 0 && Seconds >= added.Open;
+    // An added good that is in stock
+    bool OnSale(unit shop, int itemId) => shop.Stocked.TryGetValue(itemId, out var added) && added.Stock > 0;
 
-    /// <summary>Adds the good to the shop's stock, if the unit has Sell Items; it goes on sale about 2 s after the shop was made or at the add, as many times as its stock says.</summary>
+    /// <summary>Adds the good to the shop's stock, if the unit has Sell Items; it is sold as many times as its stock says, once the shop sells anything (about 2 s after it was made, for a buyer made with it).</summary>
     /// <remarks>Close: measured in part (game-facts.md, Orders and events: the stock natives (11-08); probe items-stock (11-21)); a sold-out good is not restocked, and the slots of a shop's card limit nothing here.</remarks>
     [Native(Level.Close, Fact = StockFact)]
     public void AddItemToStock(unit? whichUnit, int itemId, int currentStock, int stockMax) => Stock(whichUnit, itemId, currentStock, stockMax);
