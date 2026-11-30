@@ -24,15 +24,15 @@ public sealed class ShopTests : IDisposable
         var data = Objects();
         foreach (var (id, field) in new (string, Field)[]
         {
-            ("code", new("code", PerLevel.None, -1)), ("Neu1", new("DataA", PerLevel.Column, -1, "unreal")), ("Neu2", new("DataB", PerLevel.Column, -1, "int")),
+            ("code", new("code", PerLevel.None, -1)), ("aran", new("Rng", PerLevel.Column, -1, "unreal")), ("Neu1", new("DataA", PerLevel.Column, -1, "unreal")), ("Neu2", new("DataB", PerLevel.Column, -1, "int")),
         })
             data.Add(ObjectKind.Ability, id, field);
         return data;
     }
 
     static StandardData Objects() => new StandardData()
-        .Add(ObjectKind.Ability, "Aneu", Values("anam=Select Hero;alev=1;code=Aneu;Neu1:1=450;Neu2:1=1"))
-        .Add(ObjectKind.Ability, "Ane2", Values("anam=Select Unit;alev=1;code=Aneu;Neu1:1=450;Neu2:1=16"))
+        .Add(ObjectKind.Ability, "Aneu", Values("anam=Select Hero;alev=1;code=Aneu;aran:1=350;Neu1:1=450;Neu2:1=1"))
+        .Add(ObjectKind.Ability, "Ane2", Values("anam=Select Unit;alev=1;code=Aneu;aran:1=350;Neu1:1=450;Neu2:1=16"))
         .Add(ObjectKind.Unit, "ncmp", Values("unam=Other Interaction;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;uabi=Ane2;ucol=80"))
         .Add(ObjectKind.Unit, "nabi", Values("unam=No Interaction;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;ucol=80"))
         .Add(ObjectKind.Unit, "hfoo", Values("unam=Footman;uhpm=420;umpm=0;umpi=0;umvs=270;umvt=foot;ugol=135;ufoo=2;uaen=0;ucol=31"))
@@ -192,8 +192,8 @@ public sealed class ShopTests : IDisposable
         Assert.Equal(["0.5\tfalse\tfalse", "0.85\tfalse\tfalse", "2\tfalse\tfalse", "2.1\ttrue\ttrue\tfalse", "added\ttrue\ttrue\tfalse"], lines);
     }
 
-    // Where the game's lines leave it open, a buy goes through: an older hero at a new shop buys from just after 0.5 s (game-facts, 11-08, had one at 0.8 s, its hero's
-    // age not written), and a new hero at an older shop at once. Neither is measured
+    // The rule that fits both the 2 s of a hero made with its shop and the buy taken at 0.8 s (game-facts, 11-08, its hero's age not written): an older hero at a new
+    // shop buys from just after 0.5 s, and a new hero at an older shop at once. Neither is measured on its own
     [Fact]
     public void Only_a_shop_and_a_hero_that_are_both_new_are_refused_for_two_seconds()
     {
@@ -216,15 +216,16 @@ public sealed class ShopTests : IDisposable
     }
 
     // probe items-shop-sales: at a Marketplace, whose Neutral Building ability has interaction type 1, a footman doesn't buy, with an inventory or without, also when
-    // it stands nearer. The hero must be within the ability's activation radius of 450: the game refused one at 450, 400 and 350, 0.5 s after each step
-    // nearer, and sold at 300, which fits the radius or the range of 350, and the farther is taken
+    // it stands nearer. The hero must be nearer than the ability's range of 350: the game refused one down to 350, 0.5 s after each step nearer, and sold at
+    // 300. The activation radius, 450, fits only with a delay that isn't measured
     [Theory]
     [InlineData("hfoo", 100, false)]
     [InlineData("Hpal", 100, true)]
-    [InlineData("Hpal", 449, true)]
-    [InlineData("Hpal", 450, false)]
+    [InlineData("Hpal", 349, true)]
+    [InlineData("Hpal", 350, false)]
+    [InlineData("Hpal", 449, false)]
     [InlineData("Hpal", 1000, false)]
-    public void Only_a_hero_within_the_activation_radius_buys_at_a_hero_shop(string unit, int away, bool buys)
+    public void Only_a_hero_nearer_than_the_range_buys_at_a_hero_shop(string unit, int away, bool buys)
     {
         var lines = Run($$"""
             local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
@@ -257,12 +258,12 @@ public sealed class ShopTests : IDisposable
         Assert.Equal(["true\ttrue"], lines);
     }
 
-    // probe items-shop-sales: with a full hero nearer, an empty one made 0.5 s before doesn't buy. That an older one would isn't measured: it does here, so that a
-    // buy the game may take isn't refused
+    // probe items-shop-sales: the nearest hero is the buyer, so with a full one nearer an empty one farther off doesn't buy. The game's was made 0.5 s before;
+    // the same goes for an older one here
     [Theory]
-    [InlineData(0, "true\tfalse\ttrue\t200")]
-    [InlineData(2.5, "false\tfalse\tfalse\t300")]
-    public void With_a_full_hero_nearer_an_older_empty_one_buys_and_a_new_one_doesnt(double made, string bought)
+    [InlineData(0)]
+    [InlineData(2.5)]
+    public void A_full_hero_nearer_is_refused_whatever_stands_farther_off(double made)
     {
         var lines = Run($$"""
             local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
@@ -270,11 +271,32 @@ public sealed class ShopTests : IDisposable
             for _ = 1, 6 do UnitAddItemById(full, FourCC("ratc")) end
             TimerStart(CreateTimer(), {{made.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, false, function() empty = CreateUnit(Player(0), FourCC("Hpal"), 0, 250, 0) end)
             TimerStart(CreateTimer(), 3, false, function()
-                print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitHasItem(full, UnitItemInSlot(empty, 0)), UnitItemInSlot(empty, 0) ~= nil, GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
+                print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitItemInSlot(empty, 0), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
             end)
             """, 4);
 
-        Assert.Equal([bought], lines);
+        Assert.Equal(["false\tnil\t300"], lines);
+    }
+
+    // The shop opens by the age of the unit that buys, the nearest one: a new hero that stands nearest at a new shop is refused, with an older one farther off
+    [Fact]
+    public void A_shop_not_open_to_the_nearest_hero_doesnt_sell_to_another()
+    {
+        var lines = Run("""
+            local older = CreateUnit(Player(0), FourCC("Hpal"), 200, 0, 0)
+            TimerStart(CreateTimer(), 5, false, function()
+                local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
+                local new = CreateUnit(Player(0), FourCC("Hpal"), -100, 0, 0)
+                local function buy() return IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")) end
+                TimerStart(CreateTimer(), 1, false, function()
+                    print(buy(), UnitItemInSlot(older, 0), UnitItemInSlot(new, 0))
+                    RemoveUnit(new)
+                    TimerStart(CreateTimer(), 0.1, false, function() print(buy(), UnitItemInSlot(older, 0) ~= nil) end)
+                end)
+            end)
+            """, 7);
+
+        Assert.Equal(["false\tnil\tnil", "true\ttrue"], lines);
     }
 
     // game-facts, 11-08 (out of stock, one back after its replenish time, not sold before its start), with the counts of the game's data: a neutral shop's own good

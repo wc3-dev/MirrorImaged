@@ -135,8 +135,8 @@ public sealed partial class GameNatives
     /// Whether it is a hero skill and whether it checks its requirements, from the data, and whether an item its unit
     /// carries gives it: false for one added to a unit (probes abilities-fields and abilities-item).
     /// </summary>
-    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probes abilities-fields, abilities-columns and abilities-sets (11-08); game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02); probe abilities-item (11-28)).</remarks>
-    [Native(Level.Exact, Fact = FieldsProbe + "; game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02); probe abilities-item (11-28)")]
+    /// <remarks>Close: matches the game wherever measured, but ABILITY_BF_ITEM_ABILITY's true case is measured for one item ability only (AItc, in an inventory slot), not for one from the bag or an equipment slot.</remarks>
+    [Native(Level.Close, Fact = FieldsProbe + "; game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02); probe abilities-item (11-28)", Reason = "ABILITY_BF_ITEM_ABILITY's true case is measured for one item ability only (AItc, in an inventory slot), not for one from the bag or an equipment slot")]
     public bool BlzGetAbilityBooleanField(ability? whichAbility, abilitybooleanfield? whichField) =>
         whichAbility is { } a && whichField is { } f && Declares(f)
         && (a.Sets.TryGetValue((f.Id, -1), out var set) ? (bool)set : f.Id == ItemAbility ? a.OfItem : a.Type.Integer(f.Id) != 0);

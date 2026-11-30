@@ -7,9 +7,9 @@ namespace MirrorImaged.Natives;
 // item not owned yet, before the buyer picks it up, and one the buyer has no room for isn't sold (probe items-shop-sales; game-facts, 11-08 and 11-11).
 // At a shop with the interaction type of the Marketplace's Neutral Building ability (1) only a hero buys an item (a footman didn't, with Backpack or
 // without: items-shop-sales). A neutral shop's own goods are sold as often as their data's stock says, come back their replenish time after each sale, and
-// come on sale at their start in game seconds (game-facts, 11-08). Close: where the measurements leave more than one rule open, this takes the one that
-// lets a buy through: the reach, when a shop opens, who buys at other shops, and how stock comes back. A unit's reach, stock and whom its sell events are
-// for aren't measured (its buy was refused in the probe, for no known cause), and a hero is only bought as the units of a tavern are, for the price
+// come on sale at their start in game seconds (game-facts, 11-08). Close: where the measurements leave more than one rule open, this takes the simplest that fits
+// them all (the reach, the buyer, when a shop opens), and where none decides it lets a buy through (who buys at other shops, how stock comes back). A
+// unit's reach, stock and whom its sell events are for aren't measured (its buy was refused in the probe, for no known cause), and a hero is only bought as the units of a tavern are, for the price
 // (decisions D382).
 public sealed partial class GameNatives
 {
@@ -18,32 +18,31 @@ public sealed partial class GameNatives
 
     // No buy is taken up to 0.5 s after the shop was made (items-buying; game-facts, 11-08). With a hero made with its shop, none was at 2.00 s and one was at 2.05 s,
     // for own and added goods and shops made at 0, 8 and 8.7 s (items-shop-times). Whether that counts from the shop or from the hero isn't separated, and an
-    // older measurement had a buy taken at 0.8 s (game-facts, 11-08, where the age of its hero isn't written), so only a shop and a hero that are both younger are refused
+    // older measurement had a buy taken at 0.8 s (game-facts, 11-08, where the age of its hero isn't written), so only while both the shop and the buyer are younger is a buy refused, which fits them all
     const double Closed = 0.51, Settles = 2.03;
 
     bool Opens(unit shop, unit buyer) => Seconds - shop.Made >= Closed && (Seconds - shop.Made >= Settles || Seconds - buyer.Made >= Settles);
 
-    static readonly int NeutralBuilding = Code("Aneu"), ActivationRadius = Code("Neu1"), Interaction = Code("Neu2"), StockMax = Code("isto"), StockReplenish = Code("istr"), StockStart = Code("isst");
+    static readonly int NeutralBuilding = Code("Aneu"), Interaction = Code("Neu2"), StockMax = Code("isto"), StockReplenish = Code("istr"), StockStart = Code("isst");
 
     // Its Neutral Building ability, which says how near a buyer must be and what kind of unit it is
     ability? Trades(unit shop) => shop.Abilities.Find(a => Coded(a.Type) == NeutralBuilding);
 
-    // How near an item's buyer must be: nearer than the ability's activation radius, 450 at the neutral shops. A hero set nearer every 0.5 s was refused at 450, 400
-    // and 350 and sold to at 300 (items-shop-sales; the places asked for, its own weren't read). The ability's range, 350, fits that too, and the radius does if the
-    // game takes over a second to notice a hero. Not separated, so the farther one is taken
-    float ReachOf(unit shop) => Trades(shop) is { } a && a.Type.Real(ActivationRadius, a.Level) is var radius and > 0 ? radius : ShopReach;
+    // How near an item's buyer must be: nearer than the ability's range, 350 at the neutral shops. A hero set nearer every 0.5 s was refused down to 350 away and
+    // sold to at 300 (items-shop-sales; the places asked for, its own weren't read). A choice: the ability's activation radius, 450, fits too, but only with a
+    // delay of over a second before the game notices a hero, which isn't measured
+    float ReachOf(unit shop) => Trades(shop) is { } a && Field(a, CastRange) is var range and > 0 ? range : ShopReach;
 
     bool HeroesOnly(unit shop) => Trades(shop) is { } a && a.Type.Integer(Interaction, a.Level) == 1;
 
-    // Who buys an item: the nearest unit that can and has room. One younger than it takes to settle counts only when no older one can buy: with a full hero nearer,
-    // an empty hero made 0.5 s before didn't buy (items-shop-sales), and whether an older one would have isn't measured
+    // Who buys an item: the nearest unit the shop sells to. It is refused when it has no room or the shop isn't open to it, also with another unit farther off
+    // that could buy (items-shop-sales: a full hero, with an empty one 250 away)
     unit? ItemBuyer(player p, unit shop, GameObject item)
     {
         var reach = ReachOf(shop);
-        var near = Mine(p).Where(u => u != shop && !u.Dead && !u.Constructing && (!HeroesOnly(shop) || IsHeroUnit(u)))
-            .Select(u => (Unit: u, Far: Distance2(u.X - shop.X, u.Y - shop.Y))).Where(u => u.Far < reach * reach).OrderBy(u => u.Far).Select(u => u.Unit).ToList();
-        if (near.Any(u => Seconds - u.Made >= Settles)) near.RemoveAll(u => Seconds - u.Made < Settles);
-        return near.Find(u => Opens(shop, u) && HasRoom(u, item));
+        float Far(unit u) => Distance2(u.X - shop.X, u.Y - shop.Y);
+        var nearest = Mine(p).Where(u => u != shop && !u.Dead && !u.Constructing && (!HeroesOnly(shop) || IsHeroUnit(u)) && Far(u) < reach * reach).MinBy(Far);
+        return nearest is not null && Opens(shop, nearest) && HasRoom(nearest, item) ? nearest : null;
     }
 
     // Whether a neutral shop has one of its own goods: it has started, and its stock isn't all sold. Data without a stock sets no limit
