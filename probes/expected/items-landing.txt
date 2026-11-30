@@ -1,0 +1,6 @@
+# probes/items-landing.lua on 3.0.1.24371, single player, 11-30, classic graphics: the game's lines, one run. The answers read no data that
+# differs between the modes.
+removed one after another: ratc 0.0 0.0, rag1 -4.0 -24.0, rin1 28.0 -24.0, rst1 28.0 8.0, rde1 28.0 40.0, bgst -4.0 40.0
+killed footman 1: phea -4.0 -28.0, ratc 0.0 0.0
+killed footman 2: phea -4.0 -28.0, ratc 0.0 0.0
+one alone: ratc 0.0 0.0

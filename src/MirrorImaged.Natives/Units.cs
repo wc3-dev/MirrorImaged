@@ -8,6 +8,7 @@ public partial class unit
     internal GameObject Type = null!;
     internal player Owner = null!;
     internal float X, Y, Life, MaxLife;
+    internal double Made; // when it was made, in seconds
     internal bool Dead, Removed, Hidden, Invulnerable, Exploded, Paused, GivenWhilePaused, UsesFood = true;
     internal Action? Unpausing; // the order a frame after PauseUnit(false) gives back, until it comes
     internal int HeldGiven = -1; // how many orders it had been given when a pause, a stun or BlzPauseUnitEx began to hold it; -1 while nothing holds it
@@ -71,7 +72,7 @@ public sealed partial class GameNatives
         var hero = IsHero(id);
         var u = Make(new unit
         {
-            Type = type, Owner = owner, X = OnBuildGrid(type, x, true), Y = OnBuildGrid(type, y, false), Skin = skin, HeroLevel = hero ? 1 : 0, Color = owner.Color, Scale = type.Real(ModelScale),
+            Made = Seconds, Type = type, Owner = owner, X = OnBuildGrid(type, x, true), Y = OnBuildGrid(type, y, false), Skin = skin, HeroLevel = hero ? 1 : 0, Color = owner.Color, Scale = type.Real(ModelScale),
             Facing = new(Angle(face)), FlyHeight = type.Real(Code("umvh")),
         });
         (u.Regenerate, u.Regrown, u.ManaTick) = (Regenerate, RegrownMana, _game.Step / Game.Steps(TickSeconds));
@@ -133,10 +134,11 @@ public sealed partial class GameNatives
     /// The unit reads as it was for the rest of the step, alive or dead, and is gone after it: every getter then reads
     /// 0 or nil (facts, Units). Killed in that step, it dies and stays as a body (probe units). As it goes it reads
     /// dead, life 0 and unpaused, gives its food back and gets undefend (852056) twice for each Defend if it lived, once
-    /// if dead (probe units-more).
+    /// if dead (probe units-more). Before that a drop event comes for each item it carries in its slots, and the items are gone
+    /// with it (probes items-drops and items-removed).
     /// </summary>
-    /// <remarks>Close: A hero removed with items fires a drop event for each after the call; here none fires (facts check 11-28, Units-8).</remarks>
-    [Native(Level.Close, Fact = MoreProbe + "; " + UnitsProbe, Reason = "A hero removed with items fires a drop event for each after the call; here none fires (facts check 11-28, Units-8)")]
+    /// <remarks>Close: Removing a unit as it channels fires the end-cast event in the game and not here (facts check 11-28, Spells-59); the drop events of what it carries come after the call, as the game's, and their order for more than one item is taken to be a killed unit's.</remarks>
+    [Native(Level.Close, Fact = MoreProbe + "; " + UnitsProbe, Reason = "Removing a unit as it channels fires the end-cast event in the game and not here (facts check 11-28, Spells-59); the drop events of what it carries come after the call, as the game's, and their order for more than one item is taken to be a killed unit's")]
     public void RemoveUnit(unit? whichUnit)
     {
         if (whichUnit is null || whichUnit.Removed) return;
@@ -156,6 +158,7 @@ public sealed partial class GameNatives
             Die(u);
             Counting(u, -1);
         }
+        LetItemsGo(u, gone: true);
         Undefend(u, undefends);
         _game.Remove(u.Key);
         _widgetEvents.Remove(u);
@@ -205,6 +208,7 @@ public sealed partial class GameNatives
         u.Removed = false;
         Counting(u, -1);
         StateChanged(u, LifeState, life, 0);
+        if (DropsItems(u)) LetItemsGo(u, gone: false);
         Undefend(u, Defends(u));
         Refund(u);
         if (!Reincarnate(u))

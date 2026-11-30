@@ -1,0 +1,9 @@
+# probes/items-to-slot.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls at the same places on the
+# same map in the facts check (one run), without its line prefixes. The answers read no data that differs between the modes.
+items near before 0
+AddItemToSlotById slot 6 false near 1
+AddItemToSlotById slot -1 false near 2
+AddItemToSlotById taken slot 0 false near 3
+DropItemSlot to 6 false
+DropItemSlot to -1 false
+DropItemSlot ground item false

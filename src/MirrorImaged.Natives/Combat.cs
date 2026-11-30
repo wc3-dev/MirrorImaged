@@ -126,6 +126,7 @@ public sealed partial class GameNatives
         if (order == OrderHarvest) return Harvest(u);
         if (order == OrderRepair) return Repairing(u);
         if (order == OrderReturn) return ReturnLoad(u);
+        if (ItemStep(u) is { } going) return going;
         if (IsBuildOrder(order))
         {
             // A build order: walk to the site, then make the building and stay with it until it is done
@@ -221,7 +222,7 @@ public sealed partial class GameNatives
     {
         u.Order = 0;
         u.AttackTarget = null;
-        Refund(u);
+        if (!Refund(u)) return true;
         if (u.Queue.Count == 0) return u.Type.Integer(WeaponsOn) != 0 || GetUnitMoveSpeed(u) > 0;
         var (order, x, y, target) = u.Queue[0];
         u.Queue.RemoveAt(0);

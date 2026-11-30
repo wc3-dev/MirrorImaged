@@ -1,0 +1,6 @@
+# Where MirrorImaged differs from the game's lines in expected/items-drops.txt, in order, with why (decisions D121): a line starting - is the game's, +
+# MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# CreateUnit (Close): a footman made for the computer player gets two orders in the game before the call returns, stop and 851974; here it gets none.
+- damage kill events ? O stop(851972) pt 0.0,0.0 cur 851972 n 1|? O (851974) pt 0.0,0.0 cur 851974 n 1|f2 drop item phea|f2 O undefend(852056) pt 0.0,0.0 cur 0 n 0|f2 death killing src dying f2
++ damage kill events f2 drop item phea|f2 O undefend(852056) pt 0.0,0.0 cur 0 n 0|f2 death killing src dying f2

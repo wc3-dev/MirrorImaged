@@ -46,8 +46,9 @@ public static class ProbeComparison
 
     // In place of the game's blizzard.j, which the comparison runs without (decisions D120, D150): what blizzard.j does
     // that the probe maps and the probes read, as blizzard.j does it. Its handle globals, the slot functions config
-    // calls, InitBlizzard's ConfigureNeutralVictim and bj_FORCE_ALL_PLAYERS, GetPlayersAll and PolledWait. InitBlizzard's
-    // sounds, rects and units wait for their natives (later waves), so the handles they make are missing here.
+    // calls, InitBlizzard's ConfigureNeutralVictim and bj_FORCE_ALL_PLAYERS, its trigger that takes what a neutral passive
+    // shop sold out of the shop's stock, GetPlayersAll and PolledWait. InitBlizzard's sounds, rects and units wait for their
+    // natives (later waves), so the handles they make are missing here.
     const string Frame = """
         bj_volumeGroupsTimer = CreateTimer()
         bj_queuedExecTimeoutTimer = CreateTimer()
@@ -84,6 +85,10 @@ public static class ProbeComparison
             end
         end
 
+        function RemovePurchasedItem()
+            RemoveItemFromStock(GetSellingUnit(), GetItemTypeId(GetSoldItem()))
+        end
+
         function InitBlizzard()
             local victim = Player(GetBJPlayerNeutralVictim())
             for i = 0, GetBJMaxPlayers() - 1 do
@@ -95,6 +100,9 @@ public static class ProbeComparison
             SetPlayerState(victim, PLAYER_STATE_GIVES_BOUNTY, 0)
             bj_FORCE_ALL_PLAYERS = CreateForce()
             ForceEnumPlayers(bj_FORCE_ALL_PLAYERS, nil)
+            bj_stockItemPurchased = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(bj_stockItemPurchased, Player(PLAYER_NEUTRAL_PASSIVE), EVENT_PLAYER_UNIT_SELL_ITEM, nil)
+            TriggerAddAction(bj_stockItemPurchased, RemovePurchasedItem)
         end
 
         function GetPlayersAll()
@@ -128,7 +136,9 @@ public static class ProbeComparison
     public static string Source(string name) => IsJass(name) ? ProbeMap.JassSource(name) : ProbeMap.Source(name);
 
     /// <summary>Whether a probe runs on the map with a computer and named slots (decisions D140).</summary>
-    public static bool WithComputer(string name) => name is "events" or "lobby" or "data-names" or "units-cripple" or "units-build-places" or "abilities-effect-fields-2";
+    public static bool WithComputer(string name) => name is "events" or "lobby" or "data-names" or "units-cripple" or "units-build-places" or "abilities-effect-fields-2"
+        or "items-inventory" or "items-to-slot" or "items-places" or "items-use" or "items-drops"
+        or "items-two-abilities" or "items-buying";
 
     /// <summary>
     /// Whether a probe reads the game's data: W2-1's, W2-2's, W2-3's and W2-4's probes, W2-7's abilities probes, W5-2's
@@ -143,7 +153,7 @@ public static class ProbeComparison
 
     /// <summary>
     /// How a probe's map is changed, if it is: the data probes' info, strings and object data (decisions D213),
-    /// terrain-edge's ground and units-blight-growth's size.
+    /// items-two-abilities' objects, terrain-edge's ground and units-blight-growth's size.
     /// </summary>
     public static Action<Map>? Change(string name) => name switch
     {
@@ -152,6 +162,7 @@ public static class ProbeComparison
         "data-sets-tft" => DataProbeMaps.FrozenThroneMelee,
         "data-sets-fk" => DataProbeMaps.ForsakenKingdom,
         "data-names" => DataProbeMaps.Names,
+        "items-two-abilities" => DataProbeMaps.TwoAbilities,
         "terrain-edge" => Plane,
         "units-blight-growth" => Wide,
         _ => null,

@@ -108,6 +108,43 @@ public static class DataProbeMaps
         };
     }
 
+    /// <summary>
+    /// The probe map with copies of Item Heal/Mana Regain (A008: 500 and 200) and Item Permanent Life Gain (A009: 100), and of the
+    /// Potion of Healing with both, in either order (I000 and I001), and with the heal alone (I002).
+    /// </summary>
+    public static void TwoAbilities(Map map)
+    {
+        map.AbilityObjectData = new AbilityObjectData(ObjectDataFormatVersion.v3)
+        {
+            NewAbilities =
+            {
+                Ability("AIre", "A008", ("Ihps", 1, 500), ("Imps", 2, 200)),
+                Ability("AImh", "A009", ("Ilif", 1, 100)),
+            },
+        };
+        map.ItemObjectData = new ItemObjectData(ObjectDataFormatVersion.v3)
+        {
+            NewItems = { Potion("I000", "A008,A009"), Potion("I001", "A009,A008"), Potion("I002", "A008") },
+        };
+    }
+
+    // A copy of an ability, each field an integer of its first level at its data column (1 is A)
+    static LevelObjectModification Ability(string from, string id, params (string Field, int Column, int Value)[] fields)
+    {
+        var ability = new LevelObjectModification { OldId = Id(from), NewId = Id(id), Unk = { 0 } };
+        foreach (var (field, column, value) in fields)
+            ability.Modifications.Add(new LevelObjectDataModification { Id = Id(field), Type = ObjectDataType.Int, Value = value, Level = 1, Pointer = column });
+        return ability;
+    }
+
+    static SimpleObjectModification Potion(string id, string abilities) => new()
+    {
+        OldId = Id("phea"),
+        NewId = Id(id),
+        Unk = { 0 },
+        Modifications = { new SimpleObjectDataModification { Id = Id("iabi"), Type = ObjectDataType.String, Value = abilities } },
+    };
+
     static TriggerString String(uint key, string value) => new() { Key = key, Value = value };
 
     static SimpleObjectModification Named(string id, string name) => new()

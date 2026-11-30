@@ -3,7 +3,7 @@
 
 # Ids: the handles made before differ from the game's (D110, D120; W1-10).
 - nil handles 1048732 1048732 1048732 conditionfunc filterfunc true true
-+ nil handles 1048656 1048656 1048656 conditionfunc filterfunc true true
++ nil handles 1048659 1048659 1048659 conditionfunc filterfunc true true
 
 # The clock's 1/1024 s steps: a timer due at 0.6 s runs in the step at 0.5996, as `TimerGetElapsed` reads (D45, Close).
 - waiter start 0.6000 true

@@ -19,6 +19,8 @@ public sealed class PlacementTests : IDisposable
             .Add(ObjectKind.Unit, "hpea", Values($"unam=Peasant;uhpm=220;umvs=190;umvt=foot;ubui={All};uaen=0;ucol=16"))
             .Add(ObjectKind.Unit, "Hpal", Values("unam=Paladin;uhpm=100;umvs=270;umvt=foot;ubui=hhou;uaen=0;ucol=32;ustr=20;uagi=10;uint=10;uabi=AInv"))
             .Add(ObjectKind.Item, "ankh", Values("unam=Ankh;icla=Charged;iuse=1;iper=1;iusa=1;iabi=AIrc"))
+            .Add(ObjectKind.Item, "wand", Values("unam=Wand;icla=Charged;iuse=3;iper=1;iusa=1;iabi=AIwd"))
+            .Add(ObjectKind.Unit, "hpak", Values($"unam=Carrier;uhpm=220;umvs=190;umvt=foot;ubui={All};uaen=0;ucol=16;uabi=Adrp"))
             .Add(ObjectKind.Unit, "hfoo", Values("unam=Footman;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=31"))
             .Add(ObjectKind.Unit, "hrif", Values("unam=Rifleman;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=32"))
             .Add(ObjectKind.Unit, "otau", Values("unam=Tauren;uhpm=420;umvs=270;umvt=foot;uaen=0;ucol=48"))
@@ -37,6 +39,10 @@ public sealed class PlacementTests : IDisposable
         Building("ngol", "16x16Goldmine.tga", 16, "uabi=Agld");
         foreach (var (id, column, ability) in new[] { ("Ircd", "DataA", "AIrc"), ("irc2", "DataB", "AIrc") })
             data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "unreal", false, [Ids.Of(ability)]));
+        foreach (var (id, column) in new[] { ("inv1", "DataA"), ("inv2", "DataB") })
+            data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "int", false, [Ids.Of("Adrp")]));
+        data.Add(ObjectKind.Ability, "Adrp", Values("code=AInv;alev=1;inv1:1=2;inv2:1=1")).Add(ObjectKind.Ability, "AIwd", Values("code=AIwd;alev=1"))
+            .Add(ObjectKind.Ability, "code", new Field("code", PerLevel.None, -1));
         data.Add(ObjectKind.Ability, "AIrc", Values("alev=1;Ircd:1=7;irc2:1=500")).Add(ObjectKind.Ability, "AInv", Values("code=AInv;alev=1"));
         foreach (var (id, column) in new[] { ("aare", "Area"), ("adur", "Dur") })
             data.Add(ObjectKind.Ability, id, new Field(column, PerLevel.Column, -1, "unreal", false, []));
@@ -270,6 +276,142 @@ public sealed class PlacementTests : IDisposable
                 UnitApplyTimedLife(w, FourCC("BTLF"), 1)
             end)
             """, 4));
+
+    // An item's drop and use replace a build order without giving an order, and the cost comes back there too, once, before the order event and the item's events
+    [Theory]
+    [InlineData("UnitDropItemPoint(w, i, 800, 1600)", "852001", "")]
+    [InlineData("UnitDropItemTarget(w, i, worker)", "852001", "")]
+    [InlineData("UnitUseItem(w, i)", "0", " order 1000/1000 use 1000/1000")]
+    public void A_builder_sent_to_drop_or_use_an_item_gets_its_cost_back_once(string call, string order, string events) =>
+        Assert.Equal(["920/980", $"true {order} 1000/1000{events}", "1000/1000 2 changes", "0 farms"], Run($$"""
+            local w = make("Hpal", 800, 800)
+            local i = UnitAddItemById(w, FourCC("wand"))
+            IssueBuildOrder(w, "hhou", 0, 0)
+            print(state())
+            local changes, log = 0, ""
+            for _, s in ipairs({ PLAYER_STATE_RESOURCE_GOLD, PLAYER_STATE_RESOURCE_LUMBER }) do
+                local t = CreateTrigger()
+                TriggerRegisterPlayerStateEvent(t, p, s, GREATER_THAN, 0)
+                TriggerAddAction(t, function() changes = changes + 1 end)
+            end
+            for name, e in pairs({ order = EVENT_PLAYER_UNIT_ISSUED_ORDER, use = EVENT_PLAYER_UNIT_USE_ITEM }) do
+                local t = CreateTrigger()
+                TriggerRegisterPlayerUnitEvent(t, p, e, nil)
+                TriggerAddAction(t, function() log = log .. " " .. name .. " " .. state() end)
+            end
+            local taken = {{call}}
+            print(tostring(taken) .. " " .. GetUnitCurrentOrder(w) .. " " .. state() .. log)
+            TimerStart(CreateTimer(), 8, false, function()
+                local g, farms = CreateGroup(), 0
+                GroupEnumUnitsOfPlayer(g, p, nil)
+                ForGroup(g, function() if GetUnitTypeId(GetEnumUnit()) == FourCC("hhou") then farms = farms + 1 end end)
+                print(state() .. " " .. changes .. " changes")
+                print(farms .. " farms")
+            end)
+            """, 9));
+
+    // The order an action gives inside the event of the gold that comes back is the builder's, and is paid: the drop or the use is over. Killed there, it
+    // does neither, and reads the order it had, as any dead unit does here
+    [Theory]
+    [InlineData("UnitDropItemPoint(w, i, 800, 1600)", "IssueBuildOrder(w, 'hhou', 512, 0)", "true build 920/980 true 3")]
+    [InlineData("UnitUseItem(w, i)", "IssueBuildOrder(w, 'hhou', 512, 0)", "true build 920/980 true 3")]
+    [InlineData("UnitUseItem(w, i)", "KillUnit(w)", "false build 1000/1000 true 3")]
+    public void An_order_given_as_a_builder_s_cost_comes_back_is_kept_and_paid(string call, string action, string after) =>
+        Assert.Equal([after], Run($$"""
+            local w = make("Hpal", 800, 800)
+            local i = UnitAddItemById(w, FourCC("wand"))
+            IssueBuildOrder(w, "hhou", 0, 0)
+            local t = CreateTrigger()
+            TriggerRegisterPlayerStateEvent(t, p, PLAYER_STATE_RESOURCE_LUMBER, EQUAL, 1000)
+            TriggerAddAction(t, function() DisableTrigger(t) {{action}} end)
+            {{call}}
+            print(tostring(UnitAlive(w)) .. " " .. (GetUnitCurrentOrder(w) == FourCC("hhou") and "build" or "other") .. " " .. state()
+                .. " " .. tostring(UnitHasItem(w, i)) .. " " .. GetItemCharges(i))
+            """));
+
+    // Not measured: an interrupted builder's order ends, so its cost comes back in the call, once, and it builds nothing
+    [Fact]
+    public void A_builder_interrupted_on_its_way_gets_its_cost_back_at_once_and_builds_nothing() =>
+        Assert.Equal(["920/980", "0 1000/1000 1 1", "0 1000/1000 1 1 0 farms"], Run("""
+            local w = make("hpea", 800, 800)
+            IssueBuildOrder(w, "hhou", 0, 0)
+            print(state())
+            local gold, lumber = 0, 0
+            local function count(s, f)
+                local t = CreateTrigger()
+                TriggerRegisterPlayerStateEvent(t, p, s, EQUAL, 1000)
+                TriggerAddAction(t, f)
+            end
+            count(PLAYER_STATE_RESOURCE_GOLD, function() gold = gold + 1 end)
+            count(PLAYER_STATE_RESOURCE_LUMBER, function() lumber = lumber + 1 end)
+            local function all() return GetUnitCurrentOrder(w) .. " " .. state() .. " " .. gold .. " " .. lumber end
+            BlzUnitInterruptAttack(w)
+            print(all())
+            BlzUnitInterruptAttack(w)
+            TimerStart(CreateTimer(), 12, false, function()
+                local g, farms = CreateGroup(), 0
+                GroupEnumUnitsOfPlayer(g, p, nil)
+                ForGroup(g, function() if GetUnitTypeId(GetEnumUnit()) == FourCC("hhou") then farms = farms + 1 end end)
+                print(all() .. " " .. farms .. " farms")
+            end)
+            """, 13));
+
+    // The order an action gives inside the event of what comes back, of the gold or of the lumber, is kept and paid, and the builder carries it out
+    [Theory]
+    [InlineData("GOLD")]
+    [InlineData("LUMBER")]
+    public void An_order_given_as_an_interrupted_builder_s_cost_comes_back_is_kept_and_paid(string state) =>
+        Assert.Equal(["true 920/980", "done 920/980 at 512"], Run($$"""
+            local w = make("hpea", 800, 300)
+            IssueBuildOrder(w, "hhou", 0, 0)
+            local t, d = CreateTrigger(), CreateTrigger()
+            TriggerRegisterPlayerStateEvent(t, p, PLAYER_STATE_RESOURCE_{{state}}, EQUAL, 1000)
+            TriggerAddAction(t, function() DisableTrigger(t) IssueBuildOrder(w, "hhou", 512, 0) end)
+            TriggerRegisterPlayerUnitEvent(d, p, EVENT_PLAYER_UNIT_CONSTRUCT_FINISH, nil)
+            TriggerAddAction(d, function() print("done " .. state() .. " at " .. math.floor(GetUnitX(GetTriggerUnit()))) end)
+            BlzUnitInterruptAttack(w)
+            print(tostring(GetUnitCurrentOrder(w) == FourCC("hhou")) .. " " .. state())
+            """, 14));
+
+    // A builder that has begun has spent its cost: a use leaves the building to go on and gives nothing back
+    [Fact]
+    public void A_builder_that_uses_an_item_at_its_site_gets_nothing_back_and_the_building_goes_on() =>
+        Assert.Equal(["true 920/980", "done 920/980"], Run("""
+            local w = make("Hpal", 100, 0)
+            local i = UnitAddItemById(w, FourCC("wand"))
+            local t = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_CONSTRUCT_FINISH, nil)
+            TriggerAddAction(t, function() print("done " .. state()) end)
+            IssueBuildOrder(w, "hhou", 0, 0)
+            TimerStart(CreateTimer(), 2, false, function() print(tostring(UnitUseItem(w, i)) .. " " .. state()) end)
+            """, 9));
+
+    // Killed or removed on its way with items, a builder gives its cost back once, and its items drop as any unit's: a killed one's on the ground, a removed
+    // one's after the call and gone with it. A killed one's items drop before the cost comes back, a removed one's after it
+    [Theory]
+    [InlineData("KillUnit(w)", "kill: drop wand 920/980 drop wand 920/980 death 1000/1000, 1000/1000", "later 1000/1000 2 on the ground")]
+    [InlineData("RemoveUnit(w)", "kill:, 1000/1000", "later 1000/1000 0 on the ground drop wand 1000/1000 drop wand 1000/1000")]
+    public void A_builder_that_goes_with_items_gives_its_cost_back_once_and_drops_them(string end, string inside, string later) =>
+        Assert.Equal([inside, later], Run($$"""
+            local w = make("hpak", 800, 800)
+            UnitAddItemById(w, FourCC("wand"))
+            UnitAddItemById(w, FourCC("wand"))
+            IssueBuildOrder(w, "hhou", 0, 0)
+            local said = ""
+            local t, d = CreateTrigger(), CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_DROP_ITEM, nil)
+            TriggerAddAction(t, function() said = said .. " drop wand " .. state() end)
+            TriggerRegisterPlayerUnitEvent(d, p, EVENT_PLAYER_UNIT_DEATH, nil)
+            TriggerAddAction(d, function() said = said .. " death " .. state() end)
+            {{end}}
+            print("kill:" .. said .. ", " .. state())
+            said = ""
+            TimerStart(CreateTimer(), 1, false, function()
+                local n = 0
+                EnumItemsInRect(GetWorldBounds(), nil, function() n = n + 1 end)
+                print("later " .. state() .. " " .. n .. " on the ground" .. said)
+            end)
+            """, 2));
 
     // Not measured: whoever paid gets it back
     [Theory]

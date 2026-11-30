@@ -1,0 +1,19 @@
+# probes/items-use-moving.lua on 3.0.1.24371, single player, 11-30, classic graphics: the game's lines, one run. The answers read no data that
+# differs between the modes.
+on its way: used t, order 0, going t
+on its way, no potion: used f, order 851986, going t
+standing: used t, order 0, going f
+on its way: 4 events
+  h point 851986 cur 851986 t 0.00 x -0
+  h order 852008 cur 852008 t 1.00 x 262
+  h use phea cur 852008 t 1.00 x 262
+  h drop phea cur 852008 t 1.00 x 262
+on its way: 0.5 s later order 0, 0 farther
+on its way, no potion: 1 events
+  h point 851986 cur 851986 t 0.00 x -0
+on its way, no potion: 0.5 s later order 851986, 135 farther
+standing: 3 events
+  h order 852008 cur 852008 t 1.00 x -0
+  h use phea cur 852008 t 1.00 x -0
+  h drop phea cur 852008 t 1.00 x -0
+standing: 0.5 s later order 0, -0 farther

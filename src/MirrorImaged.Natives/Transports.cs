@@ -45,8 +45,9 @@ public sealed partial class GameNatives
     {
         if (!Loadable(transport, cargo)) return false;
         cargo.Order = 0;
-        Refund(cargo);
         cargo.Queue.Clear();
+        // Not measured: given another order as its cost comes back, killed, removed or loaded elsewhere, it isn't loaded
+        if (!Refund(cargo) || !Loadable(transport, cargo)) return false;
         cargo.Transport = transport;
         transport.Cargo.Add(cargo);
         (cargo.X, cargo.Y) = (transport.X, transport.Y);

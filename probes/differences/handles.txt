@@ -4,7 +4,7 @@
 # Ids: the players' ids start where the game's don't, and InitBlizzard's sounds, rects and units aren't made (D110,
 # D150).
 - first 1048690 players 1048584 1048586 1048646 1048584
-+ first 1048614 players 1048576 1048577 1048603 1048576
++ first 1048617 players 1048576 1048577 1048603 1048576
 
 # blizzard.j's own timers and groups, made after the players here (D110, D150).
 - blizzard 1048577 1048578 1048579 1048580 1048581 1048582 1048583

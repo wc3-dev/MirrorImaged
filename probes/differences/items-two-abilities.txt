@@ -1,0 +1,16 @@
+# Where MirrorImaged differs from the game's lines in expected/items-two-abilities.txt, in order, with why (decisions D121): a line starting - is the game's, +
+# MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# A living hero regenerates life in the game and not here, which GetUnitState reads (D346). UnitUseItem (Close) gives the rest of these lines.
+- I000 +0.5 s: life 401/750 mana 100/255 events A009,A009 item charges 0
++ I000 +0.5 s: life 400/750 mana 100/255 events A009,A009 item charges 0
+- I001 +0.5 s: life 401/750 mana 100/255 events A009,A009 item charges 0
++ I001 +0.5 s: life 400/750 mana 100/255 events A009,A009 item charges 0
+- I000 +1 s: life 401/750 mana 101/255 events A009,A009 item charges 0
++ I000 +1 s: life 400/750 mana 101/255 events A009,A009 item charges 0
+- I001 +1 s: life 401/750 mana 101/255 events A009,A009 item charges 0
++ I001 +1 s: life 400/750 mana 101/255 events A009,A009 item charges 0
+- I000 +2 s: life 403/750 mana 102/255 events A009,A009 item charges 0
++ I000 +2 s: life 400/750 mana 102/255 events A009,A009 item charges 0
+- I001 +2 s: life 403/750 mana 102/255 events A009,A009 item charges 0
++ I001 +2 s: life 400/750 mana 102/255 events A009,A009 item charges 0

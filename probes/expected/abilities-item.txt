@@ -1,0 +1,11 @@
+# probes/abilities-item.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls in the
+# facts check's longer script (one run), without their line prefixes. The answers read no data that differs between the modes.
+HERO_ABILITY: Holy Light on Paladin nil, Storm Bolt on footman true, Devotion Aura true, Defend false
+Paladin's abilities holding Claws of Attack: AItc,AInv,AHer,Aatk,Amov item ability AItc
+AItc on carrier level 1 AIat level 0
+carried: ITEM_ABILITY true level 1
+code-add true
+code-added: false
+remove on carrier true level 0 item held true
+dropped level 0
+picked up level 1

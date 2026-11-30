@@ -10,7 +10,7 @@ public partial class unit
 
 public partial class item
 {
-    internal int Where; // 0 in an inventory slot or none, 1 in the bag, 2 equipped
+    internal int Where; // 0 in an inventory slot or none, 1 in the bag, 2 equipped, 3 out of its slot as its carrier dies or is removed
 }
 
 // The 3.0 equipment and bag (game-facts, "Items"; probes of 10-19 to 11-09): a unit with `AEqu` has nine equipment slots and one
@@ -55,7 +55,7 @@ public sealed partial class GameNatives
     {
         var place = Array.IndexOf(u.Bag, null);
         if (place < 0) return false;
-        if (i.Holder is { } before) Take(before, i, announce: true);
+        if (!Free(i) || u.Bag[place] is not null) return false;
         (u.Bag[place], i.Holder, i.Where) = (i, u, 1);
         FireUnit(new(u, Item: i), UnitPickupItem, PlayerPickupItem);
         return true;
@@ -69,12 +69,12 @@ public sealed partial class GameNatives
         if (slot < 0 || !CanWear(u) || Live(i) is null) return false;
         if (u.Loadout[slot] is not null && type == 5 && u.Loadout[5] is null) slot = 5;
         if (u.Loadout[slot] is not null) return Bagged(u, i) || true;
-        if (i.Holder is { } before) Take(before, i, announce: true);
+        if (!Free(i) || u.Loadout[slot] is not null) return false;
         Carry(u, () =>
         {
             u.Loadout[slot] = i;
             (i.Holder, i.Where) = (u, 2);
-            foreach (var type in AbilitiesOf(i)) i.Given.Add(Give(u, type, 0));
+            GiveAll(u, i);
         });
         FireUnit(new(u, Item: i), UnitPickupItem, PlayerPickupItem);
         FireUnit(new(u, Item: i), UnitEquip, PlayerEquip);
@@ -85,7 +85,7 @@ public sealed partial class GameNatives
     bool Unwear(unit u, item i)
     {
         if (i.Where != 2 || i.Holder != u) return false;
-        Take(u, i, announce: true);
+        if (!Free(i)) return false;
         Bagged(u, i);
         FireUnit(new(u, Item: i), UnitUnequip, PlayerUnequip);
         return true;
@@ -263,23 +263,16 @@ public sealed partial class GameNatives
     [Native(Level.Close, Fact = EquipFacts)]
     public item? BlzGetUnequippedItem() => GetUnequippedItem();
 
-    // The abilities an item was given and had taken away: kept by id, in the order added, for the natives below
-    static List<int> AddedAbilities(item i) => i.Fields.TryGetValue(-2, out var added) && added is List<int> list ? list : (List<int>)(i.Fields[-2] = new List<int>());
-
-    /// <summary>Adds the ability to the item's list; false for one it has already or one the data lacks. Close: no ability handle of an item is made.</summary>
-    /// <remarks>Close: refuses an ability the item already has, as the game did (probe items-abilities, D794); no ability handle of an item is made.</remarks>
+    /// <summary>True for an ability of the data that the item's own list lacks, also when it was added before; false for one it lists. Nothing is added (probe items-abilities).</summary>
+    /// <remarks>Close: the answers are the game's for an item on the ground, where nothing added was found or could be removed (probe items-abilities, D794); a carried item is taken to answer the same, and what an added ability does for a later carrier is not measured: nothing here.</remarks>
     [Native(Level.Close)]
-    public bool BlzItemAddAbility(item? whichItem, int abilCode)
-    {
-        if (Live(whichItem) is not { } i || Data.Object(ObjectKind.Ability, abilCode) is null || AddedAbilities(i).Contains(abilCode)) return false;
-        AddedAbilities(i).Add(abilCode);
-        return true;
-    }
+    public bool BlzItemAddAbility(item? whichItem, int abilCode) =>
+        Live(whichItem) is { } i && Data.Object(ObjectKind.Ability, abilCode) is not null && AbilitiesOf(i).All(a => a.Id != abilCode);
 
-    /// <summary>Takes the ability out of the list BlzItemAddAbility kept; false for one not in it.</summary>
-    /// <remarks>Close: only an ability added by BlzItemAddAbility can be removed; one the item's data lists is not measured.</remarks>
+    /// <summary>True for an ability of the item's own list; false for any other, one BlzItemAddAbility added too (probe items-abilities). Nothing is removed.</summary>
+    /// <remarks>Close: the answers are the game's for an item on the ground (probe items-abilities, D794); a carried item is taken to answer the same, and whether the ability is gone for a later carrier, or for a second call, is not measured: it stays here.</remarks>
     [Native(Level.Close)]
-    public bool BlzItemRemoveAbility(item? whichItem, int abilCode) => Live(whichItem) is { } i && AddedAbilities(i).Remove(abilCode);
+    public bool BlzItemRemoveAbility(item? whichItem, int abilCode) => Live(whichItem) is { } i && AbilitiesOf(i).Any(a => a.Id == abilCode);
 
     // The abilities an item holds are the ones it put on its carrier, the unit's own handles in the order of the item's list; a free item holds none (probe
     // items-abilities, D794)

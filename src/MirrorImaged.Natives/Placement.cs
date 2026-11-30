@@ -139,26 +139,34 @@ public sealed partial class GameNatives
     {
         var type = Data.Object(ObjectKind.Unit, id)!;
         var (gold, lumber) = (type.Integer(Cost), type.Integer(LumberCost));
+        // What was paid comes back first, and an action inside its events may give another order, end this one or spend the gold
+        if (!Refund(builder) || builder.Order != id) return;
         if (!CanPay(builder.Owner, gold, lumber))
         {
             Finish(builder);
             return;
         }
-        Refund(builder); // a build order given as the last one's cost came back
         builder.Paid = (builder.Owner, gold, lumber);
         Pay(builder.Owner, gold, lumber);
     }
 
     // A worker that won't start its building has its whole cost given back, with no cancel event: when it is ordered elsewhere, killed
     // (before its death event) or removed. It goes to the player who paid, whoever owns the worker by then (not measured), and where
-    // it comes among a death's other events isn't measured
-    void Refund(unit builder)
+    // it comes among a death's other events isn't measured. False when
+    // an action inside its events replaced the worker's order, killed it or removed it
+    bool Refund(unit builder)
     {
-        if (builder.Paid is not var (by, gold, lumber)) return;
+        if (builder.Paid is not var (by, gold, lumber)) return true;
+        var replaced = builder.Replaced;
         builder.Paid = null;
         SetPlayerState(by, Convert<playerstate>(Gold), by.States[Gold] + gold);
         SetPlayerState(by, Convert<playerstate>(Lumber), by.States[Lumber] + lumber);
+        return Unchanged(builder, replaced);
     }
+
+    // Whether no action inside the events since then replaced the unit's order, killed it or removed it. If one did, what the unit was doing must
+    // not go on over it: the newest order wins (not measured)
+    static bool Unchanged(unit u, int replaced) => u.Replaced == replaced && !u.Dead && !u.Removed;
 
     // Blight Growth (probe units-blight-growth): the corner of the 128 grid nearest the building, a half away from 0, is blighted at once,
     // and from there the corners within a radius that grows a tile (128) at a time, each corner with the four tiles round it. The radius is

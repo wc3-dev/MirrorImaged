@@ -1,0 +1,9 @@
+# Where MirrorImaged differs from the game's lines in expected/items-use-moving.txt, in order, with why (decisions D121): a line starting - is the game's, +
+# MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# The time from a moment to itself, read with TimerGetElapsed (Close), prints 0.00 in the game and -0.00 here. Why isn't known; the same subtraction of a
+# unit's x gives -0 in both.
+-   h point 851986 cur 851986 t 0.00 x -0
++   h point 851986 cur 851986 t -0.00 x -0
+-   h point 851986 cur 851986 t 0.00 x -0
++   h point 851986 cur 851986 t -0.00 x -0

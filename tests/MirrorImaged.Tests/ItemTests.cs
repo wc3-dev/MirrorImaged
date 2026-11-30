@@ -198,7 +198,7 @@ public sealed class ItemTests : IDisposable
 
     // probe items: a hero has six slots, a footman none; an item added goes to the first free slot, owned and hidden at the
     // unit's place, its pickup events (the player's first) with it in place; no stacking; a full inventory refuses and leaves
-    // the item where the unit is; slots by number; a drop to a slot swaps; taking one out drops it south, with its drop events
+    // the item where the unit is; slots by number; a drop to a slot swaps; taking one out drops it in the cell to the south, as an item lies in the hero's, with its drop events
     // fired first; using an item takes a charge, fires the use event and drops a spent perishable one
     [Fact]
     public void A_hero_carries_six_items_with_events_inside_the_calls()
@@ -250,7 +250,7 @@ public sealed class ItemTests : IDisposable
             "ground true ratc,phea,phea,rag1,phea,0 count 5",
             "event 48 true true 0 rag1 true 0 ratc,phea,phea,rag1,phea,0 count 5",
             "event 85 true true 0 rag1 true 0 ratc,phea,phea,rag1,phea,0 count 5",
-            "out rag1 ratc,phea,phea,0,phea,0 count 4 100.0 -24.0 true false nil",
+            "out rag1 ratc,phea,phea,0,phea,0 count 4 112.0 -16.0 true false nil",
             "event 50 true true 0 phea true 0 ratc,phea,phea,0,phea,0 count 4",
             "event 87 true true 0 phea true 0 ratc,phea,phea,0,phea,0 count 4",
             "event 48 true true 0 phea true 0 ratc,phea,phea,0,phea,0 count 4",

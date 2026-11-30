@@ -1,0 +1,10 @@
+# probes/items-drops.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls at the same places on the
+# same map in the facts check's longer script (one run), without its line prefixes. The answers read no data that differs between the modes.
+size 2 Aihn 1
+slots phea,ratc,nil,nil,nil,nil DROP_ITEMS_ON_DEATH false
+KillUnit events f drop item ratc|f drop item phea|f O undefend(852056) pt 0.0,0.0 cur 0 n 0|f death killing nil dying f
+after: has false owned false at 16,-1520
+damage kill events ? O stop(851972) pt 0.0,0.0 cur 851972 n 1|? O (851974) pt 0.0,0.0 cur 851974 n 1|f2 drop item phea|f2 O undefend(852056) pt 0.0,0.0 cur 0 n 0|f2 death killing src dying f2
+troll AInv killed events 1 has true drop field false
+paladin killed events 1
+RemoveUnit hero events later rm drop item phea
