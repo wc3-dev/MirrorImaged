@@ -234,20 +234,6 @@ public sealed partial class GameNatives
         return true;
     }
 
-    /// <summary>
-    /// Answers true for an item the unit carries and does nothing: the game walks the unit to the place and drops it
-    /// there some time after (probe items), which is not modelled. Close.
-    /// </summary>
-    /// <remarks>Close: Answers without moving the unit or dropping the item: the game's walk and later drop are not modelled.</remarks>
-    [Native(Level.Close)]
-    public bool UnitDropItemPoint(unit? whichUnit, item? whichItem, float x, float y) => UnitHasItem(whichUnit, whichItem);
-
-    /// <summary>As UnitDropItemPoint, to a widget.</summary>
-    /// <remarks>Close: Only a pawn to a shop that buys the item does anything; the walk to a unit and the drop to it are not modelled.</remarks>
-    [Native(Level.Close)]
-    public bool UnitDropItemTarget(unit? whichUnit, item? whichItem, widget? target) =>
-        UnitHasItem(whichUnit, whichItem) && target is not null && (target is unit shop && Pawns(shop, whichItem!) ? Pawn(whichUnit!, whichItem!, shop) : true);
-
     /// <summary>The item of a pickup, drop or use event; nil outside one.</summary>
     /// <remarks>Close: Modelled on the items probe's pickup, drop and use events; other events that name an item are not covered.</remarks>
     [Native(Level.Close)]

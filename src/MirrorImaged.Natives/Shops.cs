@@ -18,11 +18,11 @@ public sealed partial class GameNatives
     /// <remarks>Close: the sell event fires from the model's purchase (D382), where the stock's wait is not kept and a hero is bought as a tavern's units are; null outside a sell event is not measured.</remarks>
     [Native(Level.Close)] public unit? GetSoldUnit() => Response(UnitSell, PlayerUnitSell)?.Other;
 
-    /// <summary>The shop in a sell event.</summary>
+    /// <summary>The shop in a sell event; the unit that sells in a pawn event.</summary>
     /// <remarks>Close: the sell event fires from the model's purchase (D382), where the stock's wait is not kept and a hero is bought as a tavern's units are; null outside a sell event is not measured.</remarks>
     [Native(Level.Close)] public unit? GetSellingUnit() => Response(UnitSell, UnitSellItem, PlayerUnitSell, PlayerUnitSellItem, UnitPawnItem, PlayerUnitPawnItem)?.Unit;
 
-    /// <summary>The unit that bought, in a sell event.</summary>
+    /// <summary>The unit that bought, in a sell event; the shop in a pawn event.</summary>
     /// <remarks>Close: the sell event fires from the model's purchase (D382), where the stock's wait is not kept and a hero is bought as a tavern's units are; null outside a sell event is not measured.</remarks>
     [Native(Level.Close)] public unit? GetBuyingUnit() => Response(UnitSell, UnitSellItem, PlayerUnitSell, PlayerUnitSellItem, UnitPawnItem, PlayerUnitPawnItem)?.Target as unit;
 
@@ -61,18 +61,19 @@ public sealed partial class GameNatives
     // A shop with the pawn ability that takes the item: one that is not "pawnable" is not taken
     bool Pawns(unit shop, item i) => IsBuildingNow(shop) && Find(shop, PawnAbility) is not null && i.Type.Integer(ItemPawnable) != 0;
 
-    // The unit near the shop sells the item to it for a share of its price (the constants' PawnItemRate, half), and the pawn events fire for its player
-    bool Pawn(unit seller, item i, unit shop)
+    // The unit sells the item to the shop for a share of its price (the constants' PawnItemRate, half): the pawn events for the unit that sells, then
+    // the drop event with the item still in its slot, and the gold after both (game-facts, 11-08; facts check 11-28, Orders-52). Nothing is paid
+    // when an action inside them takes the item away
+    void Pawn(unit seller, item i, unit shop)
     {
-        var reach = Data.Constant("PawnItemRange", 300) + shop.Type.Real(Collision);
-        if (Distance2(seller.X - shop.X, seller.Y - shop.Y) > reach * reach) return false;
+        FireUnit(new(seller, Item: i, Target: shop), UnitPawnItem, PlayerUnitPawnItem);
+        if (i.Removed || i.Holder != seller) return;
+        Take(seller, i, announce: true);
+        if (i.Removed || i.Holder is not null) return;
         var rate = Data.Constant("PawnItemRate", 0.5f);
         var (gold, lumber) = ((int)(i.Type.Integer(ItemGold) * rate), (int)(i.Type.Integer(ItemLumber) * rate));
         SetPlayerState(seller.Owner, Convert<playerstate>(Gold), seller.Owner.States[Gold] + gold);
         SetPlayerState(seller.Owner, Convert<playerstate>(Lumber), seller.Owner.States[Lumber] + lumber);
-        FireUnit(new(shop, Item: i, Target: seller), UnitPawnItem, PlayerUnitPawnItem, seller.Owner);
-        UnitRemoveItem(seller, i);
         RemoveItem(i);
-        return true;
     }
 }

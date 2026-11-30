@@ -312,6 +312,95 @@ public sealed class InventoryTests : IDisposable
         Assert.Equal("2 ratc,0,0,0,0,0", lines[4]);
     }
 
+    // Sent to drop an item at a place, the unit has it when the call returns, walks to within 100 and drops it there, with no order event. Another order ends it
+    [Theory]
+    [InlineData(50, "", "0.0 50.0 0.0 false")]
+    [InlineData(600, "", "walked 600.0 0.0 false")]
+    [InlineData(600, "IssueImmediateOrder(h, 'stop')", "0.0 0.0 0.0 true")]
+    [InlineData(600, "IssuePointOrder(h, 'move', 0, 0)", "0.0 0.0 0.0 true")]
+    public void An_item_dropped_at_a_place_is_dropped_there_after_the_walk(int away, string then, string after)
+    {
+        var lines = Run($$"""
+            local h = make("Hpal")
+            local i = add(h, "ratc")
+            watch()
+            inside = function(u, i) return UnitHasItem(u, i) end
+            print(UnitDropItemPoint(h, i, {{away}}, 0), UnitHasItem(h, i), GetUnitCurrentOrder(h) == 852001)
+            {{then}}
+            TimerStart(CreateTimer(), 4, false, function()
+                local x = GetUnitX(h)
+                print(x > {{away}} - 100 and x < {{away}} and x > 100 and "walked" or x, GetItemX(i), GetItemY(i), UnitHasItem(h, i))
+                print(GetUnitCurrentOrder(h))
+            end)
+            """, 5);
+
+        Assert.Equal("true true true", lines[0]);
+        Assert.Equal(then.Length == 0 ? ["drop ratc true"] : then.Contains("stop") ? ["order"] : Array.Empty<string>(), lines.Skip(1).SkipLast(2));
+        Assert.Equal([after, "0"], lines.TakeLast(2));
+    }
+
+    // Another hero has it after the walk, with both events, and one that can't have it leaves it with the first; an item's place is a place, and the unit itself is nothing
+    [Theory]
+    [InlineData("other", "drop ratc|pick ratc", "false true")]
+    [InlineData("full", "", "true false")]
+    [InlineData("foot", "", "true false")]
+    [InlineData("h", "", "true false")]
+    [InlineData("lying", "drop ratc", "false false")]
+    public void An_item_dropped_on_a_target_is_given_to_it_after_the_walk(string target, string events, string after)
+    {
+        var lines = Run($$"""
+            local h, other, full, foot, lying = make("Hpal"), make("Hpal", 600), make("Hpal", 0, 600), make("hfoo", -600), CreateItem(FourCC("phea"), 0, -600)
+            for _ = 1, 6 do add(full, "rin1") end
+            local i = add(h, "ratc")
+            watch()
+            print(UnitDropItemTarget(h, i, {{target}}), UnitHasItem(h, i))
+            TimerStart(CreateTimer(), 4, false, function() print(UnitHasItem(h, i), UnitHasItem(other, i)) print(GetUnitCurrentOrder(h)) end)
+            """, 5);
+
+        Assert.Equal("true true", lines[0]);
+        Assert.Equal(events, string.Join('|', lines.Skip(1).SkipLast(2)));
+        Assert.Equal([after, "0"], lines.TakeLast(2));
+    }
+
+    // Refused, changing nothing: an item on the ground or another unit's, a nil one, a nil target and a dead unit
+    [Fact]
+    public void An_item_the_unit_cant_drop_is_refused_and_one_gone_on_the_way_ends_the_walk()
+    {
+        var lines = Run("""
+            local h, other = make("Hpal"), make("Hpal", 500, 500)
+            local i, theirs = add(h, "ratc"), add(other, "ratc")
+            local lying = CreateItem(FourCC("phea"), 0, 0)
+            print(UnitDropItemPoint(h, lying, 500, 0), UnitDropItemPoint(h, theirs, 500, 0), UnitDropItemPoint(h, nil, 500, 0), UnitDropItemPoint(nil, i, 500, 0), UnitDropItemTarget(h, i, nil))
+            print(GetUnitCurrentOrder(h), UnitDropItemPoint(h, i, 500, 0))
+            RemoveItem(i)
+            KillUnit(other)
+            print(UnitDropItemPoint(other, theirs, 500, 0), UnitHasItem(other, theirs))
+            TimerStart(CreateTimer(), 1, false, function() print(GetUnitX(h), GetUnitCurrentOrder(h)) end)
+            """, 2);
+
+        Assert.Equal(["false false false false false", "0 true", "false true", "0.0 0"], lines);
+    }
+
+    // probe items: 5000, -5000 is held at the world's south edge and 32 short of its east one, also for an item made there
+    [Fact]
+    public void Items_are_held_in_the_world()
+    {
+        var lines = Run("""
+            local w = GetWorldBounds()
+            local east, north, west, south = GetRectMaxX(w) - 32, GetRectMaxY(w) - 32, GetRectMinX(w), GetRectMinY(w)
+            local i = CreateItem(FourCC("ratc"), 99999, -99999)
+            print(GetItemX(i) == east, GetItemY(i) == south)
+            SetItemPosition(i, -99999, 99999)
+            print(GetItemX(i) == west, GetItemY(i) == north)
+            local s = BlzCreateItemWithSkin(FourCC("ratc"), 99999, 99999, FourCC("phea"))
+            print(GetItemX(s) == east, GetItemY(s) == north)
+            SetItemPosition(i, 10.5, -20.25)
+            print(GetItemX(i), GetItemY(i))
+            """);
+
+        Assert.Equal(["true true", "true true", "true true", "10.5 -20.25"], lines);
+    }
+
     // The order ends when the item is gone, and a full hero leaves the item where it is
     [Theory]
     [InlineData("RemoveItem(i)", "0")]

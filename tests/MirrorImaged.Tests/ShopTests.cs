@@ -120,21 +120,50 @@ public sealed class ShopTests : IDisposable
         Assert.Equal(["true\tfalse\tfalse", "false"], lines);
     }
 
-    [Fact]
-    public void A_hero_pawns_an_item_to_a_shop_for_half_its_price_and_the_pawn_event_fires()
+    // The facts check's sale: nothing inside the call, then the pawn event for the hero that sells, the drop event with the item still in its slot, and the gold after both
+    [Theory]
+    [InlineData(100)]
+    [InlineData(800)]
+    public void A_hero_walks_to_a_shop_and_sells_it_an_item_for_half_its_price(int away)
     {
         var lines = Run("""
             local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
             local hero = CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0)
-            local t = CreateTrigger()
+            local item = UnitAddItemById(hero, FourCC("phea"))
+            local function gold() return GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD) end
+            local t, d = CreateTrigger(), CreateTrigger()
             TriggerRegisterPlayerUnitEvent(t, Player(0), EVENT_PLAYER_UNIT_PAWN_ITEM, nil)
-            TriggerAddAction(t, function() print("pawned", GetItemName(GetSoldItem()), GetUnitName(GetSellingUnit()), GetUnitName(GetBuyingUnit())) end)
-            print("bought", IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
-            local item = UnitItemInSlot(hero, 0)
-            print("has", item ~= nil)
-            print("pawn", UnitDropItemTarget(hero, item, shop), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD), UnitItemInSlot(hero, 0) == nil)
+            TriggerAddAction(t, function()
+                print("pawned", GetUnitName(GetTriggerUnit()), GetItemName(GetSoldItem()), GetUnitName(GetSellingUnit()), GetUnitName(GetBuyingUnit()), GetManipulatedItem(), UnitHasItem(hero, item), gold())
+            end)
+            TriggerRegisterPlayerUnitEvent(d, Player(0), EVENT_PLAYER_UNIT_DROP_ITEM, nil)
+            TriggerAddAction(d, function() print("dropped", UnitHasItem(hero, item), gold()) end)
+            print("pawn", UnitDropItemTarget(hero, item, shop), gold(), UnitHasItem(hero, item))
+            TimerStart(CreateTimer(), 4, false, function() print("later", gold(), GetItemTypeId(item), GetUnitX(hero) <= 100 + 300 + 80) end)
+            """.Replace("100, 0, 0)", away + ", 0, 0)"), 5);
+
+        Assert.Equal([
+            "pawn\ttrue\t300\ttrue", "pawned\tPaladin\tPotion of Healing\tPaladin\tMarketplace\tnil\ttrue\t300", "dropped\ttrue\t300", "later\t350\t0\ttrue",
+        ], lines);
+    }
+
+    // An action that takes the item away inside either event leaves nothing to pay for
+    [Theory]
+    [InlineData("PAWN")]
+    [InlineData("DROP")]
+    public void A_sale_whose_item_is_removed_inside_its_events_pays_nothing(string when)
+    {
+        var lines = Run($$"""
+            local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
+            local hero = CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0)
+            local item = UnitAddItemById(hero, FourCC("phea"))
+            local t = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, Player(0), EVENT_PLAYER_UNIT_{{when}}_ITEM, nil)
+            TriggerAddAction(t, function() RemoveItem(item) end)
+            UnitDropItemTarget(hero, item, shop)
+            TimerStart(CreateTimer(), 1, false, function() print(GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD), GetItemTypeId(item)) end)
             """, 2);
 
-        Assert.Equal(["bought\ttrue\t200", "has\ttrue", "pawned\tPotion of Healing\tMarketplace\tPaladin", "pawn\ttrue\t250\ttrue"], lines);
+        Assert.Equal(["300\t0"], lines);
     }
 }
