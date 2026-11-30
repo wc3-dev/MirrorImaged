@@ -1,0 +1,16 @@
+# Where MirrorImaged differs from the game's lines in expected/abilities-effect-fields.txt, in order, with why (decisions D121): a line
+# starting - is the game's, + MirrorImaged's. A note starts "# ".
+
+# Envenomed Weapons (Close): its buff list is Bpoi,Bpsd, and only the first goes on here, so Bpsd reads 0 (Envenomed Spears' two buffs, in
+# units-kinds, are the same). A hit of 0 comes before the attack here, as measured for a dryad's Slow Poison; the game has none for this poison.
+# Neither comes from how an ability or its set values are found. In the second line the game's first hit, 20 of attack type 2, isn't its
+# footman's but a rifleman's of another trial, which didn't fire at this target here.
+- Damage-41 envenomed weapons, amount set to 0 in ing: buff Bpsd level 1; events ing {t}(a1 d4 atk w5), ed 0.00(a1 d4 atk w5), ing 2.00(a0 d11 w0), ed 0.00(a0 d11 w0), ing 2.00(a0 d11 w0), 
++ Damage-41 envenomed weapons, amount set to 0 in ing: buff Bpsd level 0; events ing 0.00(a0 d0 w0), ed 0.00(a0 d0 w0), ing 13.00(a1 d4 atk w5), ed 0.00(a1 d4 atk w5), ing 2.00(a0 d11 w0), ed
+- Damage-41 envenomed weapons, amount set to 0 in ed: buff Bpsd level 1; events ing 20.00(a2 d4 atk w0), ed 17.86(a2 d4 atk w0), ing {t}(a1 d4 atk w5), ed {t}(a1 d4 atk w5), ing 2.00(a0 
++ Damage-41 envenomed weapons, amount set to 0 in ed: buff Bpsd level 0; events ing 0.00(a0 d0 w0), ed 0.00(a0 d0 w0), ing 12.00(a1 d4 atk w5), ed 10.71(a1 d4 atk w5), ing 2.00(a0 d11 w0), e
+
+# AIxr couldn't be added in either (it has no data here), so this is a footman's plain attack of 20, the same in both. Before the trial ended the
+# game's footman hit once and here it hit twice; why was not separated (in the game it hit twice with Critical Strike).
+- Damage-46 item crit AIxr on armor 0: ing 20.00(a1 d4 atk w5), ed 20.00(a1 d4 atk w5)
++ Damage-46 item crit AIxr on armor 0: ing 20.00(a1 d4 atk w5), ed 20.00(a1 d4 atk w5), ing 20.00(a1 d4 atk w5), ed 20.00(a1 d4 atk w5)

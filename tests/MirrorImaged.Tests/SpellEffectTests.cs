@@ -244,7 +244,7 @@ public sealed class SpellEffectTests : IDisposable
     }
 
     [Fact]
-    public void Critical_strike_multiplies_the_damage_bash_adds_to_it_and_stuns_and_evasion_misses()
+    public void Critical_strike_multiplies_the_damage_bash_adds_a_hit_and_stuns_and_evasion_misses()
     {
         var lines = Run("""
             local crit, bash, plain = CreateUnit(Player(0), FourCC("hatk"), 0, 0, 0), CreateUnit(Player(0), FourCC("hatk"), 0, 400, 0), CreateUnit(Player(0), FourCC("hatk"), 0, 800, 0)

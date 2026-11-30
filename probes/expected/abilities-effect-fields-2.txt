@@ -1,0 +1,7 @@
+# 3.0.1.24371, classic graphics, 2026-11-28/29: the facts check's game lines of its script units-d-combat-fix (one run)
+Units-95 learn level 1
+Units-95 ability found true
+Units-95 amount before 200.00
+Units-95 set -100 true read -100.00
+Units-95 cast true
+Units-95 life after 200.50
