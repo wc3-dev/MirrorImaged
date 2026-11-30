@@ -132,14 +132,14 @@ public sealed partial class GameNatives
     }
 
     /// <summary>
-    /// Whether it is a hero skill and whether it checks its requirements, from the data, and whether an item carries it:
-    /// false for one added to a unit (probe abilities-fields; game-facts: true on Claws of Attack's carrier, W2-3's).
+    /// Whether it is a hero skill and whether it checks its requirements, from the data, and whether an item its unit
+    /// carries gives it: false for one added to a unit (probes abilities-fields and abilities-item).
     /// </summary>
-    /// <remarks>Close: ABILITY_BF_ITEM_ABILITY is true in the game for an ability a carried item gives and false here (facts check 11-28, Spells-17).</remarks>
-    [Native(Level.Close, Fact = FieldsProbe + "; game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02)", Reason = "ABILITY_BF_ITEM_ABILITY is true in the game for an ability a carried item gives and false here (facts check 11-28, Spells-17)")]
+    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probes abilities-fields, abilities-columns and abilities-sets (11-08); game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02); probe abilities-item (11-28)).</remarks>
+    [Native(Level.Exact, Fact = FieldsProbe + "; game-facts.md, Spells and abilities: ABILITY_BF_HERO_ABILITY (11-02); probe abilities-item (11-28)")]
     public bool BlzGetAbilityBooleanField(ability? whichAbility, abilitybooleanfield? whichField) =>
         whichAbility is { } a && whichField is { } f && Declares(f)
-        && (a.Sets.TryGetValue((f.Id, -1), out var set) ? (bool)set : f.Id != ItemAbility && a.Type.Integer(f.Id) != 0);
+        && (a.Sets.TryGetValue((f.Id, -1), out var set) ? (bool)set : f.Id == ItemAbility ? a.OfItem : a.Type.Integer(f.Id) != 0);
 
     /// <summary>Sets it for this ability and answers true; being a hero skill refuses a set (probes abilities-fields and abilities-sets).</summary>
     /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probes abilities-fields, abilities-columns and abilities-sets (11-08)).</remarks>

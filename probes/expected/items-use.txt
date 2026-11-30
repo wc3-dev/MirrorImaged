@@ -1,0 +1,7 @@
+# probes/items-use.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls at the same places on the
+# same map in the facts check's longer script (one run), without its line prefixes. The answers read no data that differs between the modes.
+UnitUseItem true life 550 cur 0
+events h O (852008) pt 0.0,0.0 cur 852008 n 1|h chan cur 852008|h cast cur 852008|h eff cur 852008|h fin cur 852008|h end cur 852008|h use item phea|h drop item phea
+slot 2 use true life 550 cur 0
+ground potion use false cur 0
+potion then move, ms:order/moved 20:851986/0.0 40:851986/0.0 60:851986/0.0 80:851986/5.0 100:851986/10.2 120:851986/15.6 140:851986/21.0 160:851986/26.4

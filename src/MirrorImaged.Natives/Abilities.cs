@@ -12,6 +12,7 @@ public partial class ability
     internal readonly Dictionary<int, int> Researched = []; // the upgrade levels its level counts, by upgrade
     internal double CooldownEnd, Cooldown; // a cooldown started without a cast: when it ends, and how long it is
     internal bool Autocast; // Carrion Beetles' autocast is on
+    internal bool OfItem; // an item its unit carries gives it
 }
 
 public partial class unit
@@ -191,14 +192,14 @@ public sealed partial class GameNatives
     }
 
     /// <summary>
-    /// The ability's level on the unit, else that of one whose code it is (a footman's AInv is its Aihn's); 0 when it
-    /// lacks both. A unit's own abilities are at level 1, Attack and Move too; a hero's skills it hasn't learned it lacks
+    /// The ability's level on the unit, else that of one whose code it is (a footman's AInv is its Aihn's) that isn't a
+    /// carried item's (AIat reads 0 on a carrier of AItc, probe abilities-item); 0 when it lacks both. A unit's own abilities are at level 1, Attack and Move too; a hero's skills it hasn't learned it lacks
     /// (probe abilities).
     /// </summary>
-    /// <remarks>Close: AIat reads 0 in the game on a carrier of AItc, whose code it is, and 1 here (facts check 11-28, Spells-17).</remarks>
-    [Native(Level.Close, Fact = AbilitiesProbe, Reason = "AIat reads 0 in the game on a carrier of AItc, whose code it is, and 1 here (facts check 11-28, Spells-17)")]
+    /// <remarks>Exact: matches the game wherever measured (facts, Abilities: probe abilities (11-08); probe abilities-item (11-28)).</remarks>
+    [Native(Level.Exact, Fact = AbilitiesProbe + "; probe abilities-item (11-28)")]
     public int GetUnitAbilityLevel(unit? whichUnit, int abilcode) =>
-        (Find(whichUnit, abilcode) ?? whichUnit?.Abilities.Find(a => a.Type.Text(AbilityCode) is { Length: 4 } code && Code(code) == abilcode))?.Level
+        (Find(whichUnit, abilcode) ?? whichUnit?.Abilities.Find(a => !a.OfItem && a.Type.Text(AbilityCode) is { Length: 4 } code && Code(code) == abilcode))?.Level
         ?? (whichUnit?.Buffs.Any(b => b.Id == abilcode) == true ? 1 : 0);
 
     /// <summary>The level set, kept from 1 to the ability's level count; 0, adding nothing, when the unit lacks it (probe abilities).</summary>

@@ -1,0 +1,7 @@
+# Where MirrorImaged differs from the game's lines in expected/items-use.txt, in order, with why (decisions D121): a line starting - is the game's, +
+# MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# IssuePointOrder (Close): the walk, not the potion. A unit ordered to move here takes a whole step of 1/32 s at its speed from the next one, the way it is going at
+# once. In the game it turns first and moves with every 0.02 s read, so this hero, a quarter turn away, first moves between 0.06 and 0.08 s. The order reads the same.
+- potion then move, ms:order/moved 20:851986/0.0 40:851986/0.0 60:851986/0.0 80:851986/5.0 100:851986/10.2 120:851986/15.6 140:851986/21.0 160:851986/26.4
++ potion then move, ms:order/moved 20:851986/0.0 40:851986/8.4 60:851986/8.4 80:851986/16.9 100:851986/25.3 120:851986/25.3 140:851986/33.8 160:851986/42.2

@@ -5,6 +5,10 @@ public partial class unit
     internal item? UsedItem; // the carried item whose ability its current cast is of, spent when the cast ends
 }
 
+// UnitUseItem (probes items-use, items-two-abilities and items-carried): the order of the item's slot (852008 and the slot) with no target, its
+// ability's cast events, the use event and, for the last charge of an item that perishes, the drop event, all inside the call; the item does
+// what it does at the effect. The order it had goes on after it (my call: not measured for a unit that had one; the game's read 0 after an idle one's use).
+//
 // UnitUseItemPoint and UnitUseItemTarget (probe items-use-at, facts, "Items, equipment and the camera"; D794): the order of the item's slot (852008 and the
 // slot) is given as a point or target order and casts the ability the item put on its carrier, as a spell order casts it, at once for an ability without a
 // casting time and a target in range; when the cast ends the use event fires and a charge is spent, as UnitUseItem's. The target native answers true when the
@@ -40,13 +44,99 @@ public sealed partial class GameNatives
         return targets.Contains(IsBuildingNow(target) ? "structure" : Flies(target) ? "air" : "ground");
     }
 
+    // The ability using the item casts: Item Permanent Life Gain before a heal, whatever their order, as the heal of an item with both is never cast
+    // (probe items-two-abilities), and for an item that is actively used without one, its first that takes no target
+    ability? Used(unit u, item i)
+    {
+        var given = i.Given.Where(u.Abilities.Contains).ToList();
+        return given.Find(a => GainsLife(a.Type)) ?? given.Find(a => Heals(a.Type) is not (0, 0)) ?? (Flag(i, ItemUsable) ? given.Find(a => Aim(a) == 0) : null);
+    }
+
+    // Uses the item without a target. An action that gives the unit an order, kills it or takes the item away before the effect ends it there, with
+    // the end-cast event when the cast had begun; after the effect the charge is spent all the same
+    void Use(unit u, item i, ability a, int order)
+    {
+        var had = (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.OrderKind);
+        var given = ++u.Given;
+        (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.OrderKind) = (order, 0, 0, null, 0);
+        bool Goes() => u.Given == given && !u.Dead && !i.Removed && i.Holder == u;
+        // Its order goes on as if none had been given since
+        void Back()
+        {
+            if (u.Given == given && !u.Dead) (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.OrderKind, u.Given) = (had.Order, had.OrderX, had.OrderY, had.OrderTarget, had.OrderKind, given - 1);
+        }
+        FireUnit(new(u, Order: order), UnitIssuedOrder, PlayerUnitIssuedOrder);
+        if (!Goes())
+        {
+            Back();
+            return;
+        }
+        var cast = new Happening(u, Skill: a.Type.Id, PointX: u.X, PointY: u.Y);
+        FireUnit(cast, UnitSpellChannel, PlayerSpellChannel);
+        if (Goes()) FireUnit(cast, UnitSpellCast, PlayerSpellCast);
+        if (!Goes())
+        {
+            FireUnit(cast, UnitSpellEndCast, PlayerSpellEndCast);
+            Back();
+            return;
+        }
+        SetMana(u, u.Mana - BlzGetAbilityIntegerLevelField(a, Convert<abilityintegerlevelfield>(ManaCost), a.Level - 1));
+        var cooldown = Field(a, Cooldown);
+        (a.Cooldown, a.CooldownEnd) = (cooldown, Seconds + cooldown);
+        FireUnit(cast, UnitSpellEffect, PlayerSpellEffect);
+        var channel = u.Channel;
+        if (!u.Dead) UseEffect(u, a);
+        // A channelled spell keeps the order, and its own end fires the last events
+        if (u.Channel is null || u.Channel == channel)
+        {
+            if (u.Given == given) FireUnit(cast, UnitSpellFinish, PlayerSpellFinish);
+            FireUnit(cast, UnitSpellEndCast, PlayerSpellEndCast);
+            if (!i.Removed && i.Holder == u) Spend(u, i, now: false);
+            Back();
+        }
+        else if (!i.Removed && i.Holder == u) Spend(u, i, now: false);
+    }
+
+    void UseEffect(unit u, ability a)
+    {
+        var (life, mana) = Heals(a.Type);
+        if (GainsLife(a.Type)) Shift(u, Gives(a.Type, BonusLife), 0);
+        else if (life == 0 && mana == 0) Effect(u, a, u.X, u.Y, null);
+        if (life > 0) SetLife(u, Math.Min(u.Life + life, u.MaxLife));
+        if (mana > 0) SetMana(u, u.Mana + mana);
+    }
+
+    /// <summary>
+    /// Uses a carried item: inside the call the order of its slot (852008 and the slot), its ability's cast events, what it
+    /// does at the effect, one charge less and the use event with it still in its slot, and for an item out of charges that
+    /// perishes the drop event, with its life 0, the item gone after the step. Refused, with no event, for a dead unit, an
+    /// item the unit doesn't carry, a unit whose inventory can't use items, an ability on cooldown, and a heal at full life
+    /// or mana (full both when it gives both). Of an item's heal and permanent life gain only the gain is cast.
+    /// </summary>
+    /// <remarks>Close: measured in part (probes items-use, items-two-abilities and items-carried). Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and what a use does to an order the unit had, its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured.</remarks>
+    [Native(Level.Close, Fact = "probes items-use, items-two-abilities and items-carried", Reason = "Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and what a use does to an order the unit had, its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured")]
+    public bool UnitUseItem(unit? whichUnit, item? whichItem)
+    {
+        if (whichUnit is null || Live(whichItem) is not { } i || i.Holder != whichUnit || whichUnit.Dead || !UsesItems(whichUnit)) return false;
+        var slot = Array.IndexOf(whichUnit.Slots, i);
+        if (slot < 0 || Used(whichUnit, i) is not { } ability)
+        {
+            Spend(whichUnit, i, now: false);
+            return true;
+        }
+        if (!Ready(whichUnit, ability) || !Helps(whichUnit, ability.Type)) return false;
+        if (Field(ability, CastTime) > 0) return UseItem(whichUnit, i, 0, 0, 0, null);
+        Use(whichUnit, i, ability, ItemOrder + slot);
+        return true;
+    }
+
     bool UseItem(unit? whichUnit, item? whichItem, int aim, float x, float y, widget? target)
     {
         if (whichUnit is null || whichUnit.Dead || Live(whichItem) is not { } i || i.Holder != whichUnit) return false;
         var slot = Array.IndexOf(whichUnit.Slots, i);
         if (slot < 0 || i.Given.Find(a => Aim(a) == aim && (aim != 2 || target is unit t && Takes(whichUnit, a, t))) is not { } ability) return false;
         (_itemSpell, _itemToUse) = (ability, i);
-        try { return Give(whichUnit, ItemOrder + slot, x, y, target, aim == 2 ? 2 : 1); }
+        try { return Give(whichUnit, ItemOrder + slot, x, y, target, aim); }
         finally { (_itemSpell, _itemToUse) = (null, null); }
     }
 

@@ -1,0 +1,22 @@
+# probes/items-two-abilities.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls at the same places on the same map in the
+# facts check's longer script (one run),
+# without their line prefixes. The answers read no data that differs between the modes.
+I000 heal then life gain has item t before: life 300/650 mana 100/255
+I000 use t
+I001 life gain then heal has item t before: life 300/650 mana 100/255
+I001 use t
+I002 heal alone has item t before: life 300/650 mana 100/255
+I002 use t
+I002 at full life and mana: use f
+I000 +0 s: life 400/750 mana 100/255 events A009,A009 item charges 0
+I001 +0 s: life 400/750 mana 100/255 events A009,A009 item charges 0
+I002 +0 s: life 650/650 mana 255/255 events A008,A008 item charges 0
+I000 +0.5 s: life 401/750 mana 100/255 events A009,A009 item charges 0
+I001 +0.5 s: life 401/750 mana 100/255 events A009,A009 item charges 0
+I002 +0.5 s: life 650/650 mana 255/255 events A008,A008 item charges 0
+I000 +1 s: life 401/750 mana 101/255 events A009,A009 item charges 0
+I001 +1 s: life 401/750 mana 101/255 events A009,A009 item charges 0
+I002 +1 s: life 650/650 mana 255/255 events A008,A008 item charges 0
+I000 +2 s: life 403/750 mana 102/255 events A009,A009 item charges 0
+I001 +2 s: life 403/750 mana 102/255 events A009,A009 item charges 0
+I002 +2 s: life 650/650 mana 255/255 events A008,A008 item charges 0

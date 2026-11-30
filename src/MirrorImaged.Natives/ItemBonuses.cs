@@ -19,7 +19,7 @@ public sealed partial class GameNatives
 
     static readonly int ItemAbilityList = Code("iabi"), BonusStrength = Code("Istr"), BonusAgility = Code("Iagi"), BonusIntelligence = Code("Iint"),
         BonusArmour = Code("Idef"), BonusLife = Code("Ilif"), BonusMana = Code("Iman"), HealLife = Code("Ihpg"), HealMana = Code("Impg"),
-        GiveExperience = Code("Ixpg");
+        RegainLife = Code("Ihps"), RegainMana = Code("Imps"), GiveExperience = Code("Ixpg"), LifeGain = Code("AImi"), ManualOfHealth = Code("AImh");
 
     IEnumerable<GameObject> AbilitiesOf(item i) =>
         (i.Type.Text(ItemAbilityList) ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
@@ -28,7 +28,10 @@ public sealed partial class GameNatives
     // What an ability gives in a field, if it keeps that field where the field's column is (AIh1's DataA is Ihpg, not Iagi)
     int Gives(GameObject ability, int field) => Data.Own(ability, field) == field ? ability.Integer(field, 1) : 0;
 
-    int Carried(unit u, int field) => u.Slots.OfType<item>().Where(i => i.Works).Sum(i => AbilitiesOf(i).Sum(a => Gives(a, field)));
+    int Carried(unit u, int field) => u.Slots.OfType<item>().Where(i => i.Works).Sum(i => AbilitiesOf(i).Sum(a => field == BonusLife && GainsLife(a) ? 0 : Gives(a, field)));
+
+    // Item Permanent Life Gain: its life comes when the item is used, not while it is carried (probe items-two-abilities)
+    bool GainsLife(GameObject ability) => ability.BaseId == ManualOfHealth || Coded(ability) == LifeGain;
 
     // The hero's attribute counting what it carries, as the whole part
     int WithBonus(unit u, int which) => Whole(which == 0 ? u.Str : which == 1 ? u.Agi : u.Int) + Carried(u, which == 0 ? BonusStrength : which == 1 ? BonusAgility : BonusIntelligence);
@@ -57,8 +60,19 @@ public sealed partial class GameNatives
         u.Slots[slot] = i;
         i.Holder = u;
         i.Works = UsesItems(u);
-        if (i.Works) foreach (var type in AbilitiesOf(i)) i.Given.Add(Give(u, type, 0));
+        if (i.Works) GiveAll(u, i);
     });
+
+    // The item's abilities on the unit, each first in its list
+    void GiveAll(unit u, item i)
+    {
+        foreach (var type in AbilitiesOf(i))
+        {
+            var given = Give(u, type, 0);
+            given.OfItem = true;
+            i.Given.Add(given);
+        }
+    }
 
     void Release(unit u, item i, int slot) => Carry(u, () =>
     {
@@ -85,21 +99,15 @@ public sealed partial class GameNatives
         }
     }
 
-    // Whether using the item can do anything: a heal needs life or mana to heal (probe items-carried: a potion at full life
-    // is refused, its charge kept)
-    bool Heals(unit u, item i)
-    {
-        var (life, mana) = (AbilitiesOf(i).Sum(a => Gives(a, HealLife)), AbilitiesOf(i).Sum(a => Gives(a, HealMana)));
-        return life == 0 && mana == 0 || life > 0 && u.Life < u.MaxLife || mana > 0 && u.Mana < u.MaxMana;
-    }
+    // The life and mana an item's ability gives back when used: Item Healing, Item Mana Regain, and Item Heal/Mana Regain, which gives both
+    (int Life, int Mana) Heals(GameObject ability) => (Gives(ability, HealLife) + Gives(ability, RegainLife), Gives(ability, HealMana) + Gives(ability, RegainMana));
 
-    void Heal(unit u, item i)
+    // Whether using the ability can do anything: a heal needs life or mana to heal (probes items-carried and items-two-abilities: at
+    // full life, or full life and mana for one that gives both, it is refused and the charge kept)
+    bool Helps(unit u, GameObject ability)
     {
-        foreach (var a in AbilitiesOf(i))
-        {
-            if (Gives(a, HealLife) is var life and > 0) SetLife(u, Math.Min(u.Life + life, u.MaxLife));
-            if (Gives(a, HealMana) is var mana and > 0) SetMana(u, u.Mana + mana);
-        }
+        var (life, mana) = Heals(ability);
+        return life == 0 && mana == 0 || life > 0 && u.Life < u.MaxLife || mana > 0 && u.Mana < u.MaxMana;
     }
 
     static readonly int ReincarnationDelay = Code("Ircd"), ReincarnationLife = Code("irc2");

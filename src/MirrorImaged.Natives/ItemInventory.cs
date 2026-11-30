@@ -248,20 +248,6 @@ public sealed partial class GameNatives
     public bool UnitDropItemTarget(unit? whichUnit, item? whichItem, widget? target) =>
         UnitHasItem(whichUnit, whichItem) && target is not null && (target is unit shop && Pawns(shop, whichItem!) ? Pawn(whichUnit!, whichItem!, shop) : true);
 
-    /// <summary>
-    /// Uses a carried item: one charge less, the use event with it still in its slot, and an item out of charges that
-    /// perishes dropped and gone after the step; a heal first (ItemBonuses), refused at full life or mana and for a dead unit.
-    /// </summary>
-    /// <remarks>Close: What an item does when used beyond a heal is not modelled here.</remarks>
-    [Native(Level.Close)]
-    public bool UnitUseItem(unit? whichUnit, item? whichItem)
-    {
-        if (whichUnit is null || Live(whichItem) is not { } i || i.Holder != whichUnit || whichUnit.Dead || !Heals(whichUnit, i)) return false;
-        Heal(whichUnit, i);
-        Spend(whichUnit, i, now: false);
-        return true;
-    }
-
     /// <summary>The item of a pickup, drop or use event; nil outside one.</summary>
     /// <remarks>Close: Modelled on the items probe's pickup, drop and use events; other events that name an item are not covered.</remarks>
     [Native(Level.Close)]
