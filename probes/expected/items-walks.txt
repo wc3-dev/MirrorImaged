@@ -1,0 +1,35 @@
+# probes/items-walks.lua on 3.0.1.24371, single player, 11-30, classic graphics: the game's lines, one run. The answers read no data that
+# differs between the modes.
+drop at 50: t, has it t, order 852001, events inside 0
+drop at 600: t, has it t, order 852001, events inside 0
+give at 600: t, has it t, order 852001, events inside 0
+give to a troll: t, has it t, order 852001, events inside 0
+pick up at 100: t, has it f, order 851971, events inside 1
+pick up at 600: t, has it f, order 851971, events inside 1
+drop at 50: 0.2 s later order 0
+drop at 600: 0.2 s later order 852001
+give at 600: 0.2 s later order 852001
+give to a troll: 0.2 s later order 852001
+pick up at 100: 0.2 s later order 0
+pick up at 600: 0.2 s later order 851971
+drop at 50: 1 events
+  h drop ratc cur 852001 t 0.03 x 0
+drop at 50: has it f, item at 0.0 0.0 from the goal, order 0
+drop at 600: 1 events
+  h drop ratc cur 852001 t 1.89 x 502
+drop at 600: has it f, item at 0.0 0.0 from the goal, order 0
+give at 600: 2 events
+  h drop ratc cur 852001 t 1.74 x 462
+  to pick ratc cur 0 t 1.74 x 0
+give at 600: has it f, item at -600.0 0.0 from the goal, order 0
+give to a troll: 1 events
+  h drop ratc cur 852001 t 1.95 x 499
+give to a troll: has it f, item at 0.0 -0.0 from the goal, order 0
+pick up at 100: 2 events
+  h target 851971 cur 851971 t 0.00 x 0
+  h pick ratc cur 851971 t 0.03 x 0
+pick up at 100: has it t, item at 0.0 0.0 from the goal, order 0
+pick up at 600: 2 events
+  h target 851971 cur 851971 t 0.00 x 0
+  h pick ratc cur 851971 t 1.59 x 421
+pick up at 600: has it t, item at 0.0 0.0 from the goal, order 0

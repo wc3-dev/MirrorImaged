@@ -1,0 +1,12 @@
+# Where MirrorImaged differs from the game's lines in expected/items-shop-sales.txt, in order, with why (decisions D121): a line starting - is the game's, +
+# MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# IssueNeutralImmediateOrderById (Close): about 62 s into the game, 15 s after it was made, the camp refused its Forest Troll Shadow Priest, which its data puts on
+# sale at 60 s, to a hero 200 away. Why isn't known, so whom a unit's sell event is for isn't measured. Here the camp sells it, without a stock or a start, and the event
+# is the buyer's player's. The unit just bought is then the nearest buyer.
+- camp: f events 0 paid 0
++ camp: t events 1 paid 155
+- camp again: f events 0 paid 0
++   sell unit for buyer: shop t selling t buying t type nil owned - manipulated f unit t player 0 paid 155
++ camp again: t events 1 paid 155
++   sell unit for buyer: shop t selling t buying f type nil owned - manipulated f unit t player 0 paid 155

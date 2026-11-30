@@ -1,0 +1,11 @@
+# probes/items-shop-times.lua on 3.0.1.24371, single player, 11-30, classic graphics: the game's lines, one run. The answers read no data that
+# differs between the modes.
+start, own good, bspd: first bought 2.05 s after the shop was made, again at once f, 0.1 s later f
+start, added at once, ratc: first bought 2.05 s after the shop was made, again at once t, 0.1 s later t
+start, passive, added at once, ratc: first bought 2.05 s after the shop was made, again at once f, 0.1 s later f
+8 s, own good, bspd: first bought 2.05 s after the shop was made, again at once f, 0.1 s later f
+8 s, added at once, ratc: first bought 2.05 s after the shop was made, again at once t, 0.1 s later t
+8 s, added 1 s later, ratc: first bought 2.05 s after the shop was made, again at once t, 0.1 s later t
+8.7 s, own good, bspd: first bought 2.05 s after the shop was made, again at once f, 0.1 s later f
+8.7 s, added at once, ratc: first bought 2.05 s after the shop was made, again at once t, 0.1 s later t
+8.7 s, added 3 s later, ratc: first bought 3.05 s after the shop was made, again at once t, 0.1 s later t

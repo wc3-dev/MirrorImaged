@@ -191,24 +191,25 @@ public sealed class ItemUseEventTests : IDisposable
         Assert.Equal(["true false 2 251.0", "true 1"], lines);
     }
 
-    // The order the unit had goes on after a use, also one a pause holds
-    [Fact]
-    public void The_order_the_unit_had_goes_on_after_a_use()
+    // probe items-use-moving: a use ends the order the unit had, so a hero on its way stops where it is, its order 0; a queued order comes next
+    [Theory]
+    [InlineData("", "true 0", "true 0")]
+    [InlineData("BlzQueuePointOrderById(h, OrderId('move'), 0, 500)", "true 851986", "false 0")]
+    public void A_use_ends_the_order_the_unit_had(string queue, string after, string later)
     {
-        var lines = Run("""
-            local i, second = add("phea"), add("phea")
+        var lines = Run($$"""
+            local i = add("phea")
             IssuePointOrder(h, "move", 1000, 0)
-            print(UnitUseItem(h, i), GetUnitCurrentOrder(h) == OrderId("move"))
+            {{queue}}
             TimerStart(CreateTimer(), 1, false, function()
-                SetWidgetLife(h, 100)
-                PauseUnit(h, true)
-                print(GetUnitX(h) > 200, UnitUseItem(h, second))
-                PauseUnit(h, false)
+                local x = GetUnitX(h)
+                print(x > 200)
+                print(UnitUseItem(h, i), GetUnitCurrentOrder(h))
+                TimerStart(CreateTimer(), 4, false, function() print(GetUnitX(h) == x, GetUnitCurrentOrder(h)) end)
             end)
-            TimerStart(CreateTimer(), 6, false, function() print(GetUnitX(h), GetUnitCurrentOrder(h)) end)
-            """, 7);
+            """, 6);
 
-        Assert.Equal(["true true", "true true", "1000.0 0"], lines);
+        Assert.Equal(["true", after, later], lines);
     }
 
     // An order given before the effect ends the use there, its charge kept, and is the unit's order; one given later leaves the charge spent

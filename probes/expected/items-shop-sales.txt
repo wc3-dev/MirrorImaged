@@ -1,0 +1,20 @@
+# probes/items-shop-sales.lua on 3.0.1.24371, single player, 11-30, classic graphics: the game's lines, one run. The answers read no data that
+# differs between the modes.
+passive shop: t events 2 paid 500
+  sell item for passive: shop t selling t buying t type ratc owned f manipulated f unit f player 27 paid 500
+  pick ratc paid 500
+hostile shop: t events 2 paid 500
+  sell item for hostile: shop t selling t buying t type ratc owned f manipulated f unit f player 24 paid 500
+  pick ratc paid 500
+not sold there: f events 0 paid 0
+six full slots: f events 0 paid 0
+six full slots: items 6 on the ground 0
+six full slots and another hero farther off: f events 0 paid 0
+and another hero farther off: items 6 and 0 on the ground 0
+footman: f events 0 paid 0
+footman: size 0 items 0 on the ground 0
+footman with Backpack: f events 0 paid 0
+footman with Backpack: size 2 items 0 on the ground 0
+bought from: 1000 f, 900 f, 800 f, 700 f, 650 f, 600 f, 550 f, 500 f, 450 f, 400 f, 350 f, 300 t
+camp: f events 0 paid 0
+camp again: f events 0 paid 0

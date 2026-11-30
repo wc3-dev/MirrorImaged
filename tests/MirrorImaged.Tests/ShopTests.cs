@@ -22,9 +22,12 @@ public sealed class ShopTests : IDisposable
     static StandardData Standard() => new StandardData()
         .Add(ObjectKind.Unit, "hfoo", Values("unam=Footman;uhpm=420;umpm=0;umpi=0;umvs=270;umvt=foot;ugol=135;ufoo=2;uaen=0;ucol=31"))
         .Add(ObjectKind.Unit, "nmrk", Values("unam=Marketplace;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;uabi=Apit,Asid;ucol=80"))
-        .Add(ObjectKind.Unit, "ngme", Values("unam=Goblin Merchant;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea;ucol=80"))
+        .Add(ObjectKind.Unit, "ngme", Values("unam=Goblin Merchant;uhpm=1500;umpm=0;umpi=0;ubdg=1;umvs=0;usei=phea,bspd,stwp;ucol=80"))
         .Add(ObjectKind.Ability, "Asid", Values("anam=Sell Items;alev=1"))
+        .Add(ObjectKind.Ability, "AInv", Values("anam=Inventory;alev=1"))
         .Add(ObjectKind.Ability, "AIni", Values("anam=Extended Inventory;alev=1"))
+        .Add(ObjectKind.Item, "bspd", Item("unam=Boots of Speed;igol=10;ilum=0;isst=0;istr=5;isto=1"))
+        .Add(ObjectKind.Item, "stwp", Item("unam=Scroll of Town Portal;igol=10;ilum=0;isst=4;istr=5;isto=2"))
         .Add(ObjectKind.Item, "rde1", Item("unam=Ring of Protection;igol=50;ilum=0"))
         .Add(ObjectKind.Item, "ratc", Item("unam=Claws of Attack;igol=50;ilum=0;iabi=AIat"))
         .Add(ObjectKind.Unit, "Hpal", Values("unam=Paladin;upro=Granis;uhpm=100;umpm=0;umpi=100;ustr=22;uagi=13;uint=17;ustp=2.7;uagp=1.5;uinp=1.8;umvs=320;uaen=0;ucol=31;udef=2"))
@@ -47,30 +50,30 @@ public sealed class ShopTests : IDisposable
     }
 
     [Fact]
-    public void A_player_buys_an_item_from_a_shop_for_its_price_when_a_unit_of_it_is_near_and_a_unit_from_a_tavern()
+    public void A_player_buys_an_item_from_a_shop_for_its_price_when_a_hero_of_it_is_near_and_a_unit_from_a_tavern()
     {
         var lines = Run("""
             local shop, tavern = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0), CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("ntav"), 2000, 0, 0)
             local far = CreateUnit(Player(0), FourCC("hfoo"), 4000, 4000, 0)
-            TimerStart(CreateTimer(), 1, false, function()
+            TimerStart(CreateTimer(), 3, false, function()
             local t, u = CreateTrigger(), CreateTrigger()
             TriggerRegisterPlayerUnitEvent(t, Player(PLAYER_NEUTRAL_PASSIVE), EVENT_PLAYER_UNIT_SELL_ITEM, nil)
             TriggerAddAction(t, function() print("item", GetItemName(GetSoldItem()), GetUnitName(GetSellingUnit()), GetUnitName(GetBuyingUnit())) end)
             TriggerRegisterPlayerUnitEvent(u, Player(0), EVENT_PLAYER_UNIT_SELL, nil)
             TriggerAddAction(u, function() print("unit", GetUnitName(GetSoldUnit()), GetUnitName(GetSellingUnit()), GetUnitName(GetBuyingUnit())) end)
             print("no one near", IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
-            local buyer = CreateUnit(Player(0), FourCC("hfoo"), 100, 0, 0)
+            local buyer = CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0)
             print("bought", IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD), UnitItemInSlot(buyer, 0) ~= nil)
             SetUnitPosition(buyer, 2100, 0)
             print("recruited", IssueNeutralImmediateOrderById(Player(0), tavern, FourCC("hfoo")), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
             print("poor", IssueNeutralImmediateOrderById(Player(0), tavern, FourCC("hfoo")), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
             end)
-            """, 2);
+            """, 4);
 
-        Assert.Equal(["no one near\tfalse\t300", "item\tPotion of Healing\tMarketplace\tFootman", "bought\ttrue\t200\tfalse", "unit\tFootman\tTavern\tFootman", "recruited\ttrue\t65", "poor\tfalse\t65"], lines);
+        Assert.Equal(["no one near\tfalse\t300", "item\tPotion of Healing\tMarketplace\tPaladin", "bought\ttrue\t200\ttrue", "unit\tFootman\tTavern\tPaladin", "recruited\ttrue\t65", "poor\tfalse\t65"], lines);
     }
 
-    // game-facts, 11-08: an item's sell event is for the shop's owner, not the buyer's player, before the buyer picks the item up, with the gold taken; the
+    // probe items-shop-sales: an item's sell event is for the shop's owner, not the buyer's player, before the buyer picks the item up, with the gold taken; the
     // item is owned by no unit yet, and GetManipulatedItem is nil
     [Fact]
     public void An_items_sell_event_is_the_shops_owners_and_comes_before_the_pick_up()
@@ -90,10 +93,10 @@ public sealed class ShopTests : IDisposable
             local p = CreateTrigger()
             TriggerRegisterPlayerUnitEvent(p, Player(0), EVENT_PLAYER_UNIT_PICKUP_ITEM, nil)
             TriggerAddAction(p, function() print("pick", IsItemOwned(GetManipulatedItem()), gold()) end)
-            TimerStart(CreateTimer(), 1, false, function()
+            TimerStart(CreateTimer(), 3, false, function()
                 print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitItemInSlot(hero, 0) ~= nil)
             end)
-            """, 2);
+            """, 4);
 
         Assert.Equal(["sell owner\ttrue\ttrue\ttrue\tfalse\tnil\t200", "pick\ttrue\t200", "true\ttrue"], lines);
     }
@@ -108,10 +111,10 @@ public sealed class ShopTests : IDisposable
             local t = CreateTrigger()
             TriggerRegisterPlayerUnitEvent(t, Player(PLAYER_NEUTRAL_PASSIVE), EVENT_PLAYER_UNIT_SELL_ITEM, nil)
             TriggerAddAction(t, function() RemoveItem(GetSoldItem()) end)
-            TimerStart(CreateTimer(), 1, false, function()
+            TimerStart(CreateTimer(), 3, false, function()
                 print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitItemInSlot(hero, 0))
             end)
-            """, 2);
+            """, 4);
 
         Assert.Equal(["true\tnil"], lines);
     }
@@ -136,23 +139,22 @@ public sealed class ShopTests : IDisposable
                 EnumItemsInRect(GetWorldBounds(), nil, function() ground = ground + 1 end)
                 print(bought, events, ground, GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD), IsItemInBag(UnitItemInBagSlot(hero, 0)), UnitInventorySize(hero))
             end
-            TimerStart(CreateTimer(), 1, false, function()
+            TimerStart(CreateTimer(), 3, false, function()
                 buy()
                 UnitAddAbility(hero, FourCC("AIni"))
                 buy()
             end)
-            """, 2);
+            """, 4);
 
         Assert.Equal(["false\t0\t0\t300\tfalse\t6", "true\t2\t0\t200\ttrue\t6"], lines);
     }
 
-    // A shop of the game's start or one made later sells nothing 0.5 s after it was made and its own goods at 0.8 s (game-facts, 11-08), and a good added
-    // at once not at 0.85 s but by 2.1 s (probes items-buying and items-stock-start). A shop that has stood for 2 s sells an added good at once, and
-    // again in the same instant
+    // A shop of the game's start or one made later sells nothing 2 s after it was made, and its own goods and an added one at 2.1 s (probe items-shop-times:
+    // at 2.05 s). One that has stood for longer sells an added good at once, and again in the same instant
     [Theory]
     [InlineData(0)]
     [InlineData(10)]
-    public void A_shop_sells_its_goods_and_the_added_ones_some_time_after_it_was_made(int at)
+    public void A_shop_sells_its_goods_and_the_added_ones_two_seconds_after_it_was_made(int at)
     {
         var lines = Run($$"""
             SetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD, 1000)
@@ -162,11 +164,9 @@ public sealed class ShopTests : IDisposable
                 local own, claws, armor = FourCC("phea"), FourCC("ratc"), FourCC("rde1")
                 local function buy(i) return IssueNeutralImmediateOrderById(Player(0), shop, i) end
                 AddItemToStock(shop, claws, 1, 1)
-                TimerStart(CreateTimer(), 0.5, false, function() print("0.5", buy(own), buy(claws)) end)
-                TimerStart(CreateTimer(), 0.85, false, function() print("0.85", buy(own), buy(claws)) end)
-                TimerStart(CreateTimer(), 2, false, function() print("2", buy(claws)) end)
+                for _, t in ipairs({ 0.5, 0.85, 2 }) do TimerStart(CreateTimer(), t, false, function() print(t, buy(own), buy(claws)) end) end
                 TimerStart(CreateTimer(), 2.1, false, function()
-                    print("2.1", buy(claws), buy(claws))
+                    print(2.1, buy(own), buy(claws), buy(claws))
                     AddItemToStock(shop, armor, 2, 2)
                     print("added", buy(armor), buy(armor), buy(armor))
                 end)
@@ -174,7 +174,77 @@ public sealed class ShopTests : IDisposable
             if {{at}} == 0 then open() else TimerStart(CreateTimer(), {{at}}, false, open) end
             """, at + 3);
 
-        Assert.Equal(["0.5\tfalse\tfalse", "0.85\ttrue\tfalse", "2\tfalse", "2.1\ttrue\tfalse", "added\ttrue\ttrue\tfalse"], lines);
+        Assert.Equal(["0.5\tfalse\tfalse", "0.85\tfalse\tfalse", "2\tfalse\tfalse", "2.1\ttrue\ttrue\tfalse", "added\ttrue\ttrue\tfalse"], lines);
+    }
+
+    // probe items-shop-sales: no unit but a hero buys an item, whatever its inventory, also when it stands nearer, and the hero must be within 350
+    [Theory]
+    [InlineData("hfoo", 100, false)]
+    [InlineData("Hpal", 100, true)]
+    [InlineData("Hpal", 349, true)]
+    [InlineData("Hpal", 350, false)]
+    [InlineData("Hpal", 1000, false)]
+    public void Only_a_hero_nearer_than_350_buys_an_item(string unit, int away, bool buys)
+    {
+        var lines = Run($$"""
+            local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
+            local near = CreateUnit(Player(0), FourCC("hfoo"), 0, 200, 0)
+            UnitAddAbility(near, FourCC("AInv"))
+            local u = CreateUnit(Player(0), FourCC("{{unit}}"), {{away}}, 0, 0)
+            TimerStart(CreateTimer(), 3, false, function()
+                print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitItemInSlot(u, 0) ~= nil, UnitInventorySize(near), UnitItemInSlot(near, 0), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
+            end)
+            """, 4);
+
+        Assert.Equal([buys ? "true\ttrue\t6\tnil\t200" : "false\tfalse\t6\tnil\t300"], lines);
+    }
+
+    // probe items-shop-sales: the nearest hero is the one that buys, so one with six full slots is refused with an empty one farther off
+    [Fact]
+    public void The_nearest_hero_buys_also_when_only_one_farther_off_has_room()
+    {
+        var lines = Run("""
+            local shop = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), FourCC("nmrk"), 0, 0, 0)
+            local full, empty = CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0), CreateUnit(Player(0), FourCC("Hpal"), 0, 250, 0)
+            for _ = 1, 6 do UnitAddItemById(full, FourCC("ratc")) end
+            TimerStart(CreateTimer(), 3, false, function()
+                print(IssueNeutralImmediateOrderById(Player(0), shop, FourCC("phea")), UnitItemInSlot(empty, 0), GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD))
+            end)
+            """, 4);
+
+        Assert.Equal(["false\tnil\t300"], lines);
+    }
+
+    // game-facts, 11-08, and the second buy probe items-shop-times had refused: a neutral shop's own good is sold as often as its data's stock says and comes
+    // back one at a time, its replenish time apart, and isn't sold before its start. A player's own shop has no such limit here
+    [Theory]
+    [InlineData("Player(PLAYER_NEUTRAL_PASSIVE)", "true false false|false false|true true false|true false|true false")]
+    [InlineData("Player(PLAYER_NEUTRAL_AGGRESSIVE)", "true false false|false false|true true false|true false|true false")]
+    [InlineData("Player(1)", "true true true|true true|true true true|true true|true true")]
+    public void A_neutral_shops_own_goods_have_a_stock_a_start_and_a_replenish_time(string owner, string bought)
+    {
+        var lines = Run($$"""
+            local shop = CreateUnit({{owner}}, FourCC("ngme"), 0, 0, 0)
+            local hero = CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0)
+            local function buy(i, n)
+                local s = {}
+                for k = 1, n do
+                    s[k] = tostring(IssueNeutralImmediateOrderById(Player(0), shop, FourCC(i)))
+                    RemoveItem(UnitItemInSlot(hero, 0))
+                end
+                return table.concat(s, " ")
+            end
+            local log = {}
+            local function at(t, i, n) TimerStart(CreateTimer(), t, false, function() log[#log + 1] = buy(i, n) end) end
+            at(3, "bspd", 3)
+            at(3.5, "stwp", 2)
+            at(4.5, "stwp", 3)
+            at(8.5, "bspd", 2)
+            at(10, "stwp", 2)
+            TimerStart(CreateTimer(), 11, false, function() print(table.concat(log, "|")) end)
+            """, 12);
+
+        Assert.Equal([bought], lines);
     }
 
     // Trust-26 and Trust-27: blizzard.j's action takes every item a neutral passive shop sells out of its stock, so an added good is sold once there, and as
@@ -206,7 +276,7 @@ public sealed class ShopTests : IDisposable
             local shop = CreateUnit(Player(PLAYER_NEUTRAL_AGGRESSIVE), FourCC("nmrk"), 0, 0, 0)
             local claws, potion = FourCC("ratc"), FourCC("phea")
             SetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD, 1000)
-            CreateUnit(Player(0), FourCC("hfoo"), 100, 0, 0)
+            CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0)
             local function buy(item) return IssueNeutralImmediateOrderById(Player(0), shop, item) end
             AddItemToStock(shop, claws, 5, 3)
             print("early", buy(claws))
@@ -234,14 +304,14 @@ public sealed class ShopTests : IDisposable
         var lines = Run("""
             local sells = CreateUnit(Player(PLAYER_NEUTRAL_AGGRESSIVE), FourCC("nmrk"), 0, 0, 0)
             local merchant = CreateUnit(Player(PLAYER_NEUTRAL_AGGRESSIVE), FourCC("ngme"), 2000, 0, 0)
-            CreateUnit(Player(0), FourCC("hfoo"), 100, 0, 0)
-            CreateUnit(Player(0), FourCC("hfoo"), 2100, 0, 0)
+            CreateUnit(Player(0), FourCC("Hpal"), 100, 0, 0)
+            CreateUnit(Player(0), FourCC("Hpal"), 2100, 0, 0)
             local claws = FourCC("ratc")
             AddItemToAllStock(claws, 3, 3)
             local later
             TimerStart(CreateTimer(), 1, false, function()
                 later = CreateUnit(Player(PLAYER_NEUTRAL_AGGRESSIVE), FourCC("nmrk"), 4000, 0, 0)
-                CreateUnit(Player(0), FourCC("hfoo"), 4100, 0, 0)
+                CreateUnit(Player(0), FourCC("Hpal"), 4100, 0, 0)
             end)
             local function buy(shop) return IssueNeutralImmediateOrderById(Player(0), shop, claws) end
             TimerStart(CreateTimer(), 3, false, function() print(buy(sells), buy(merchant), buy(later)) end)

@@ -1,0 +1,30 @@
+# Where MirrorImaged differs from the game's lines in expected/items-walks.txt, in order, with why (decisions D121): a line starting - is the game's, +
+# MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# UnitDropItemPoint (Close): the walk's steps. A unit moves in steps of 1/32 s here, 8.4 for a hero, and in shorter ones in the game, so it comes within 100 a little
+# later here.
+-   h drop ratc cur 852001 t 1.89 x 502
++   h drop ratc cur 852001 t 1.91 x 506
+
+# UnitDropItemTarget (Close): the game gave to a hero 138 away, where the constant GiveItemRange is 150 and the first step here within it is 144 away. The game's steps
+# are too short to explain all of it, and the rest isn't known. The pick-up comes in the same instant in both.
+-   h drop ratc cur 852001 t 1.74 x 462
++   h drop ratc cur 852001 t 1.72 x 456
+-   to pick ratc cur 0 t 1.74 x 0
++   to pick ratc cur 0 t 1.72 x 0
+
+# UnitDropItemTarget (Close): beside a Forest Troll, which has no inventory, the game's hero stood 101 away and dropped the item a little later than a walk there
+# takes. Here it drops it at the first step within the 100 of a place. What the game waits for isn't known.
+-   h drop ratc cur 852001 t 1.95 x 499
++   h drop ratc cur 852001 t 1.91 x 506
+
+# The time from a moment to itself, read with TimerGetElapsed (Close), prints 0.00 in the game and -0.00 here. Why isn't known; the same subtraction of a
+# unit's x gives -0 in both.
+-   h target 851971 cur 851971 t 0.00 x 0
++   h target 851971 cur 851971 t -0.00 x 0
+-   h target 851971 cur 851971 t 0.00 x 0
++   h target 851971 cur 851971 t -0.00 x 0
+
+# IssueTargetOrder (Close): the walk's steps, as for the drop at a place.
+-   h pick ratc cur 851971 t 1.59 x 421
++   h pick ratc cur 851971 t 1.59 x 422

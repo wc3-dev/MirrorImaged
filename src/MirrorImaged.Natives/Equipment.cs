@@ -55,7 +55,7 @@ public sealed partial class GameNatives
     {
         var place = Array.IndexOf(u.Bag, null);
         if (place < 0) return false;
-        if (!Free(u, i) || u.Bag[place] is not null) return false;
+        if (!Free(i) || u.Bag[place] is not null) return false;
         (u.Bag[place], i.Holder, i.Where) = (i, u, 1);
         FireUnit(new(u, Item: i), UnitPickupItem, PlayerPickupItem);
         return true;
@@ -69,7 +69,7 @@ public sealed partial class GameNatives
         if (slot < 0 || !CanWear(u) || Live(i) is null) return false;
         if (u.Loadout[slot] is not null && type == 5 && u.Loadout[5] is null) slot = 5;
         if (u.Loadout[slot] is not null) return Bagged(u, i) || true;
-        if (!Free(u, i) || u.Loadout[slot] is not null) return false;
+        if (!Free(i) || u.Loadout[slot] is not null) return false;
         Carry(u, () =>
         {
             u.Loadout[slot] = i;
@@ -85,7 +85,7 @@ public sealed partial class GameNatives
     bool Unwear(unit u, item i)
     {
         if (i.Where != 2 || i.Holder != u) return false;
-        if (!Free(u, i)) return false;
+        if (!Free(i)) return false;
         Bagged(u, i);
         FireUnit(new(u, Item: i), UnitUnequip, PlayerUnequip);
         return true;

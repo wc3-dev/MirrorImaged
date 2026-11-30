@@ -25,16 +25,33 @@ public sealed partial class GameNatives
     // Whether what the unit carries works for it: not in a Backpack inventory, whose data says it can't use items (not measured)
     bool UsesItems(unit u) => Inventory(u) is not { } a || Of(a, CanUseItems, 1) != 0;
 
-    // How far south of its carrier an item lands when another lies there (probe items: -1400 read -1424 beside the item a failed
-    // add had made; with none there it lay on the hero, probe items-inventory)
-    const float Beside = 24;
-
-    // shortcut: every item in the way is stepped over southwards; the game's places past the first are not measured (a killed footman's
-    // second item lay about 16 east and 20 south). Revisit when a probe drops several at one place
+    // Where an item let go at the place lies: there, or, when another lies in the same cell of 32, in the middle of a free cell round it: from the one
+    // to the south, round by the east (probe items-landing: south, south-east, east, north-east, north; the cells after those and the rings farther
+    // out are taken to go on the same way)
     (float X, float Y) Landing(item i, float x, float y)
     {
-        while (_items.Any(o => o != i && o.Holder is null && Distance2(o.X - x, o.Y - y) < (Beside - 1) * (Beside - 1)) && Held(y - Beside, false) < y) y -= Beside;
-        return (Held(x, true), Held(y, false));
+        static int Cell(float at) => (int)MathF.Floor(at / 32);
+        (x, y) = (Held(x, true), Held(y, false));
+        var taken = _items.Where(o => o != i && o.Holder is null).Select(o => (Cell(o.X), Cell(o.Y))).ToHashSet();
+        var (column, row) = (Cell(x), Cell(y));
+        if (!taken.Contains((column, row))) return (x, y);
+        for (var ring = 1; ring <= 32; ring++)
+            foreach (var (east, north) in Round(ring))
+            {
+                var (toX, toY) = ((column + east) * 32 + 16f, (row + north) * 32 + 16f);
+                if (!taken.Contains((column + east, row + north)) && Held(toX, true) == toX && Held(toY, false) == toY) return (toX, toY);
+            }
+        return (x, y);
+    }
+
+    // The cells of a ring, from its south one round by the east
+    static IEnumerable<(int East, int North)> Round(int ring)
+    {
+        for (var east = 0; east <= ring; east++) yield return (east, -ring);
+        for (var north = 1 - ring; north <= ring; north++) yield return (ring, north);
+        for (var east = ring - 1; east >= -ring; east--) yield return (east, ring);
+        for (var north = ring - 1; north >= -ring; north--) yield return (-ring, north);
+        for (var east = 1 - ring; east < 0; east++) yield return (east, -ring);
     }
 
     /// <summary>
@@ -60,22 +77,21 @@ public sealed partial class GameNatives
     // the drop event of the unit that had it did something else with it, or filled the slot
     bool Put(unit u, item i, int slot)
     {
-        if (!Free(u, i) || u.Slots[slot] is not null) return false;
+        if (!Free(i) || u.Slots[slot] is not null) return false;
         Hold(u, i, slot);
         FireUnit(new(u, Item: i), UnitPickupItem, PlayerPickupItem);
         return true;
     }
 
-    // The item from the unit that has it, if one does, for that unit or another to have, with the drop event first. It reads where
-    // the old holder is (probe items-inventory), or where it did when it stays with the unit. False when the event's actions
-    // removed it or gave it to a unit
-    bool Free(unit to, item i)
+    // The item from the unit that has it, if one does, for that unit or another to have, with the drop event first. It reads where it did
+    // before, wherever the old holder has gone (probe items-walks). False when the event's actions removed it or gave it to a unit
+    bool Free(item i)
     {
         if (i.Holder is not { } from) return true;
         var (x, y) = (i.X, i.Y);
         Take(from, i, announce: true);
         if (i.Removed || i.Holder is not null) return false;
-        (i.X, i.Y) = from == to ? (x, y) : (from.X, from.Y);
+        (i.X, i.Y) = (x, y);
         return true;
     }
 
@@ -202,10 +218,11 @@ public sealed partial class GameNatives
         && itemSlot >= 0 && itemSlot < Size(whichUnit) && whichUnit.Slots[itemSlot] is null && Put(whichUnit, i, itemSlot);
 
     /// <summary>
-    /// Lets the item go, the drop events firing with it still in its slot. It lies where the unit is, or 24 south of there
-    /// when another item does; nothing for an item the unit doesn't carry (probes items and items-inventory).
+    /// Lets the item go, the drop events firing with it still in its slot. It lies where the unit is, or, when another item
+    /// lies in that cell of 32, in the middle of a free cell round it, the one to the south first, then round by the east;
+    /// nothing for an item the unit doesn't carry (probes items, items-inventory and items-landing).
     /// </summary>
-    /// <remarks>Close: as the game's wherever measured (probe items; facts check 11-28, Orders-31); where it lies with more than one item in the way is not measured.</remarks>
+    /// <remarks>Close: as the game's wherever measured (probes items, items-inventory and items-landing: six items at one place); where a seventh and later ones lie is taken to go on the same way, and the game also pushes an item off buildings and destructables, here it isn't.</remarks>
     [Native(Level.Close)]
     public void UnitRemoveItem(unit? whichUnit, item? whichItem)
     {

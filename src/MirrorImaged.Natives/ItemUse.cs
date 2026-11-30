@@ -7,7 +7,7 @@ public partial class unit
 
 // UnitUseItem (probes items-use, items-two-abilities and items-carried): the order of the item's slot (852008 and the slot) with no target, its
 // ability's cast events, the use event and, for the last charge of an item that perishes, the drop event, all inside the call; the item does
-// what it does at the effect. The order it had goes on after it (my call: not measured for a unit that had one; the game's read 0 after an idle one's use).
+// what it does at the effect. It ends the order the unit had (probe items-use-moving).
 //
 // UnitUseItemPoint and UnitUseItemTarget (probe items-use-at, facts, "Items, equipment and the camera"; D794): the order of the item's slot (852008 and the
 // slot) is given as a point or target order and casts the ability the item put on its carrier, as a spell order casts it, at once for an ability without a
@@ -52,23 +52,22 @@ public sealed partial class GameNatives
         return given.Find(a => GainsLife(a.Type)) ?? given.Find(a => Heals(a.Type) is not (0, 0)) ?? (Flag(i, ItemUsable) ? given.Find(a => Aim(a) == 0) : null);
     }
 
-    // Uses the item without a target. An action that gives the unit an order, kills it or takes the item away before the effect ends it there, with
-    // the end-cast event when the cast had begun; after the effect the charge is spent all the same
+    // Uses the item without a target, which ends the order the unit had: it is idle after it, or takes its next queued order (probe items-use-moving: a hero
+    // on its way stopped, its order 0). An action that gives the unit an order, kills it or takes the item away before the effect ends the use there,
+    // with the end-cast event when the cast had begun; after the effect the charge is spent all the same
     void Use(unit u, item i, ability a, int order)
     {
-        var had = (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.OrderKind);
-        var given = ++u.Given;
-        (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.OrderKind) = (order, 0, 0, null, 0);
+        if (!TakeUp(u, order, 0, 0, null, 0)) return;
+        var given = u.Given;
         bool Goes() => u.Given == given && !u.Dead && !i.Removed && i.Holder == u;
-        // Its order goes on as if none had been given since
-        void Back()
+        void Over()
         {
-            if (u.Given == given && !u.Dead) (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.OrderKind, u.Given) = (had.Order, had.OrderX, had.OrderY, had.OrderTarget, had.OrderKind, given - 1);
+            if (u.Given == given && !u.Dead && Finish(u)) Wake();
         }
         FireUnit(new(u, Order: order), UnitIssuedOrder, PlayerUnitIssuedOrder);
         if (!Goes())
         {
-            Back();
+            Over();
             return;
         }
         var cast = new Happening(u, Skill: a.Type.Id, PointX: u.X, PointY: u.Y);
@@ -77,7 +76,7 @@ public sealed partial class GameNatives
         if (!Goes())
         {
             FireUnit(cast, UnitSpellEndCast, PlayerSpellEndCast);
-            Back();
+            Over();
             return;
         }
         SetMana(u, u.Mana - BlzGetAbilityIntegerLevelField(a, Convert<abilityintegerlevelfield>(ManaCost), a.Level - 1));
@@ -87,14 +86,14 @@ public sealed partial class GameNatives
         var channel = u.Channel;
         if (!u.Dead) UseEffect(u, a);
         // A channelled spell keeps the order, and its own end fires the last events
-        if (u.Channel is null || u.Channel == channel)
+        var channels = u.Channel is not null && u.Channel != channel;
+        if (!channels)
         {
             if (u.Given == given) FireUnit(cast, UnitSpellFinish, PlayerSpellFinish);
             FireUnit(cast, UnitSpellEndCast, PlayerSpellEndCast);
-            if (!i.Removed && i.Holder == u) Spend(u, i, now: false);
-            Back();
         }
-        else if (!i.Removed && i.Holder == u) Spend(u, i, now: false);
+        if (!i.Removed && i.Holder == u) Spend(u, i, now: false);
+        if (!channels) Over();
     }
 
     void UseEffect(unit u, ability a)
@@ -111,10 +110,10 @@ public sealed partial class GameNatives
     /// does at the effect, one charge less and the use event with it still in its slot, and for an item out of charges that
     /// perishes the drop event, with its life 0, the item gone after the step. Refused, with no event, for a dead unit, an
     /// item the unit doesn't carry, a unit whose inventory can't use items, an ability on cooldown, and a heal at full life
-    /// or mana (full both when it gives both). Of an item's heal and permanent life gain only the gain is cast.
+    /// or mana (full both when it gives both). It ends the order the unit had, which is idle after it. Of an item's heal and permanent life gain only the gain is cast.
     /// </summary>
-    /// <remarks>Close: measured in part (probes items-use, items-two-abilities and items-carried). Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and what a use does to an order the unit had, its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured.</remarks>
-    [Native(Level.Close, Fact = "probes items-use, items-two-abilities and items-carried", Reason = "Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and what a use does to an order the unit had, its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured")]
+    /// <remarks>Close: measured in part (probes items-use, items-use-moving, items-two-abilities and items-carried). Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured.</remarks>
+    [Native(Level.Close, Fact = "probes items-use, items-use-moving, items-two-abilities and items-carried", Reason = "Of what items do, heals, the permanent life gain and the spells modelled are, an item without an ability to cast here only spends a charge and fires its use event, and its answer during a cooldown or for an inventory that can't use items, and what an action inside its events changes are not measured")]
     public bool UnitUseItem(unit? whichUnit, item? whichItem)
     {
         if (whichUnit is null || Live(whichItem) is not { } i || i.Holder != whichUnit || whichUnit.Dead || !UsesItems(whichUnit)) return false;

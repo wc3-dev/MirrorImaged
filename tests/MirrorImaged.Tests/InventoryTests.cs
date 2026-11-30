@@ -111,7 +111,8 @@ public sealed class InventoryTests : IDisposable
         ], lines);
     }
 
-    // An item reads where it lay before it was picked up, wherever its carrier goes; taken out it lies on the carrier, or 24 south when another item does
+    // An item reads where it lay before it was picked up, wherever its carrier goes; taken out it lies on the carrier, or in the cell to the south when another
+    // item lies in the carrier's
     [Fact]
     public void A_carried_item_reads_where_it_lay_and_lands_on_its_carrier_or_beside_the_item_there()
     {
@@ -130,17 +131,38 @@ public sealed class InventoryTests : IDisposable
             print(GetItemX(b), GetItemY(b))
             """);
 
-        Assert.Equal(["1000.0 -600.0 100.0 100.0 1000.0", "drop ratc 1000.0 -600.0", "300.0 400.0", "drop rag1 100.0 100.0", "300.0 376.0"], lines);
+        Assert.Equal(["1000.0 -600.0 100.0 100.0 1000.0", "drop ratc 1000.0 -600.0", "300.0 400.0", "drop rag1 100.0 100.0", "304.0 368.0"], lines);
     }
 
-    // Another unit's item: the old holder's drop event with the item still in its slot, then the pick-up; it reads the old holder's place. Refused, it stays, with no event
+    // probe items-landing: six items let go at one place, the first there, the next ones in the middles of the cells of 32 round it, from the one to the
+    // south round by the east. The seventh to the ninth go on round the ring and the tenth begins the next, as the model has it
     [Fact]
-    public void An_item_of_another_unit_reads_the_old_holders_place_and_stays_when_it_is_refused()
+    public void Items_let_go_at_one_place_lie_in_the_cells_round_it()
+    {
+        var lines = Run("""
+            local h = make("Hpal", 500, 1000)
+            local s = {}
+            for k = 1, 10 do
+                local i = add(h, "ratc")
+                UnitRemoveItem(h, i)
+                s[k] = string.format("%d,%d", GetItemX(i) - 500, GetItemY(i) - 1000)
+            end
+            print(table.concat(s, " "))
+            """);
+
+        Assert.Equal(["0,0 -4,-24 28,-24 28,8 28,40 -4,40 -36,40 -36,8 -36,-24 -4,-56"], lines);
+    }
+
+    // Another unit's item: the old holder's drop event with the item still in its slot, then the pick-up; it reads where it did before, also when the old
+    // holder has gone elsewhere (probe items-walks). Refused, it stays, with no event
+    [Fact]
+    public void An_item_of_another_unit_reads_where_it_did_and_stays_when_it_is_refused()
     {
         var lines = Run("""
             local a, b, full, foot = make("Hpal", -500, 0), make("Hpal", 0, 0), make("Hpal", 500, 0), make("hfoo", 1000, 0)
             for _ = 1, 6 do add(full, "rin1") end
             local i = add(a, "ratc")
+            SetUnitX(a, -300)
             watch()
             inside = function(u, i) return u == a and "a" or "b", UnitHasItem(a, i), UnitHasItem(b, i) end
             print(UnitAddItem(b, i), GetItemX(i), GetItemY(i))
@@ -206,7 +228,7 @@ public sealed class InventoryTests : IDisposable
 
         Assert.Equal([
             "drop phea false 0.0 false true false 0.0 ratc,0", "drop ratc false 0.0 false true false 0.0 0,0", "order", "death",
-            "false false true 200.0 200.0 2",
+            "false false true 208.0 200.0 2",
         ], lines);
     }
 
@@ -287,11 +309,12 @@ public sealed class InventoryTests : IDisposable
         Assert.Equal(after, lines[^1]);
     }
 
-    // A smart order on an item picks it up from within 150, without moving, and from farther after the walk; the owner stays and the order ends
+    // A smart order on an item picks it up from within 150 and the unit's collision size, without moving, and from farther after the walk (probe items-walks: from
+    // 179 away); the owner stays and the order ends
     [Theory]
     [InlineData(100, "0.0")]
     [InlineData(600, null)]
-    public void A_smart_order_on_an_item_walks_to_within_150_and_picks_it_up(int away, string? at)
+    public void A_smart_order_on_an_item_walks_near_it_and_picks_it_up(int away, string? at)
     {
         var lines = Run($$"""
             local h = make("Hpal")
@@ -308,7 +331,7 @@ public sealed class InventoryTests : IDisposable
 
         Assert.Equal(["true 0,0,0,0,0,0", "pick ratc", $"ratc,0,0,0,0,0 {away}.0 27 0"], lines.Take(3));
         if (at is not null) Assert.Equal(at, lines[3]);
-        else Assert.InRange(float.Parse(lines[3], System.Globalization.CultureInfo.InvariantCulture), away - 150, away - 130);
+        else Assert.InRange(float.Parse(lines[3], System.Globalization.CultureInfo.InvariantCulture), away - 181, away - 172);
         Assert.Equal("2 ratc,0,0,0,0,0", lines[4]);
     }
 
@@ -339,11 +362,12 @@ public sealed class InventoryTests : IDisposable
         Assert.Equal([after, "0"], lines.TakeLast(2));
     }
 
-    // Another hero has it after the walk, with both events, and one that can't have it leaves it with the first; an item's place is a place, and the unit itself is nothing
+    // Another hero has it after the walk, with both events, and one with no room leaves it with the first. Beside a unit with no inventory it is dropped where that
+    // unit stands (probe items-walks); an item's place is a place, and the unit itself is nothing
     [Theory]
     [InlineData("other", "drop ratc|pick ratc", "false true")]
     [InlineData("full", "", "true false")]
-    [InlineData("foot", "", "true false")]
+    [InlineData("foot", "drop ratc", "false false")]
     [InlineData("h", "", "true false")]
     [InlineData("lying", "drop ratc", "false false")]
     public void An_item_dropped_on_a_target_is_given_to_it_after_the_walk(string target, string events, string after)
@@ -354,7 +378,11 @@ public sealed class InventoryTests : IDisposable
             local i = add(h, "ratc")
             watch()
             print(UnitDropItemTarget(h, i, {{target}}), UnitHasItem(h, i))
-            TimerStart(CreateTimer(), 4, false, function() print(UnitHasItem(h, i), UnitHasItem(other, i)) print(GetUnitCurrentOrder(h)) end)
+            TimerStart(CreateTimer(), 4, false, function()
+                if {{target}} == foot and (GetItemX(i) ~= GetUnitX(foot) or GetItemY(i) ~= GetUnitY(foot)) then print("not at the footman's place") end
+                print(UnitHasItem(h, i), UnitHasItem(other, i))
+                print(GetUnitCurrentOrder(h))
+            end)
             """, 5);
 
         Assert.Equal("true true", lines[0]);
