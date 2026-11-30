@@ -107,6 +107,7 @@ public sealed partial class GameNatives
         foreach (var id in ids)
             if (id.Length == 4 && Find(u, Code(id)) is null && (listed.Contains(id) ? Data.Object(ObjectKind.Ability, Code(id)) : Data.Bare(ObjectKind.Ability, Code(id))) is { } type)
                 Give(u, type, u.Abilities.Count);
+        if (building) GrowBlight(u);
     }
 
     // A unit gone: its abilities' handles go with it (probe abilities: the id reads 0 after the step)

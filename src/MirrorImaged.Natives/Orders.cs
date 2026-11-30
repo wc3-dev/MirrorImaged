@@ -33,6 +33,8 @@ public sealed partial class GameNatives
         if (BeetlesOrder(whichUnit, ref order, ref x, ref y, ref target, ref kind) is { } answer) return answer;
         if (ImmolationOff(whichUnit, order) is { } off) return off;
         if (Spell(whichUnit, order, out var spell) && spell is null) return false;
+        var builds = kind == 1 && IsBuildOrder(order);
+        if (builds && !MayBuild(whichUnit, order, x, y)) return false;
         // A building that rallies takes smart as its rally point, the order answering false at a place and true at a unit or tree (probe units-harvest)
         if (order == Smart && Find(whichUnit, RallyAbility) is not null)
         {
@@ -52,6 +54,8 @@ public sealed partial class GameNatives
         }
         // A worker given another order leaves the building it is making, which goes on without it
         if (whichUnit.Building is { } site) (site.Builder, whichUnit.Building) = (null, null);
+        Refund(whichUnit);
+        var given = whichUnit.Given;
         (whichUnit.Order, whichUnit.OrderX, whichUnit.OrderY, whichUnit.OrderTarget, whichUnit.AttackTarget, whichUnit.OrderKind) = (order == Stop ? 0 : order, x, y, target, null, kind);
         if (order == 851993) (whichUnit.PatrolX, whichUnit.PatrolY) = (whichUnit.X, whichUnit.Y);
         if (order == 851990) (whichUnit.PatrolX, whichUnit.PatrolY) = (whichUnit.X, whichUnit.Y);
@@ -59,6 +63,8 @@ public sealed partial class GameNatives
         if (order == SetRally) (whichUnit.RallyX, whichUnit.RallyY, whichUnit.RallyTarget) = (x, y, target);
         var (unitKind, playerKind) = kind switch { 0 => (UnitIssuedOrder, PlayerUnitIssuedOrder), 1 => (UnitIssuedPointOrder, PlayerUnitIssuedPointOrder), _ => (UnitIssuedTargetOrder, PlayerUnitIssuedTargetOrder) };
         FireUnit(new(whichUnit, Order: order, PointX: x, PointY: y, Target: target), unitKind, playerKind);
+        // Unless its event gave the worker something else to do, or ended it
+        if (builds && whichUnit is { Dead: false, Removed: false } && whichUnit.Given == given && whichUnit.Order == order) PayToBuild(whichUnit, order);
         // A cast begins inside the order's call when the unit is in range (probe abilities-cast-timing: the channel and cast events fired in it)
         if (whichUnit.Casting == spell && spell is not null && !Held(whichUnit)) Cast(whichUnit, walk: false);
         return true;
@@ -127,14 +133,14 @@ public sealed partial class GameNatives
     [Native(Level.Close, Fact = OrderFacts)]
     public bool IssueInstantTargetOrder(unit? whichUnit, string? order, widget? targetWidget, widget? instantTargetWidget) => IssueTargetOrder(whichUnit, order, targetWidget);
 
-    /// <summary>A build order's id is the building's type; false unless the unit's data lists it (the abilities' build menus come later).</summary>
-    /// <remarks>Close: measured in part (game-facts.md, Orders and events (10-21, 11-03, 11-05)); whether the game's own build checks (place, cost) all apply here is not measured.</remarks>
+    /// <summary>A build order's id is the building's type; false, with no event and the unit left on its order, unless its data lists the type, for a paused unit and where the game takes no building there. The cost is taken after the order's event.</summary>
+    /// <remarks>Close: measured in part (game-facts.md, Orders and events (10-21, 11-03, 11-05)); the place's checks are those of probe units-build-places, which has recorded differences; shipyards, destructables other than trees and types built on another unit are not measured.</remarks>
     [Native(Level.Close, Fact = OrderFacts)]
     public bool IssueBuildOrderById(unit? whichPeon, int unitId, float x, float y) =>
         whichPeon is not null && Data.Object(ObjectKind.Unit, unitId) is not null && Builds(whichPeon, unitId) && Give(whichPeon, unitId, x, y, null, 1);
 
     /// <summary>As the id form, with the building's four-character code as text; any other length answers false.</summary>
-    /// <remarks>Close: measured in part (game-facts.md, Orders and events (10-21, 11-03, 11-05)); as the id form; the game's own build checks are not all measured here.</remarks>
+    /// <remarks>Close: measured in part (game-facts.md, Orders and events (10-21, 11-03, 11-05)); as the id form.</remarks>
     [Native(Level.Close, Fact = OrderFacts)]
     public bool IssueBuildOrder(unit? whichPeon, string? unitToBuild, float x, float y) =>
         unitToBuild is { Length: 4 } code && IssueBuildOrderById(whichPeon, Code(code), x, y);
@@ -294,7 +300,9 @@ public sealed partial class GameNatives
     {
         if (whichUnit is null) return;
         whichUnit.Queue.Clear();
-        if (!onlyQueued) whichUnit.Order = 0;
+        if (onlyQueued) return;
+        whichUnit.Order = 0;
+        Refund(whichUnit);
     }
 
     /// <summary>Ends the current order, and empties the queue when <paramref name="clearQueue"/>.</summary>
@@ -304,6 +312,7 @@ public sealed partial class GameNatives
     {
         if (whichUnit is null) return;
         whichUnit.Order = 0;
+        Refund(whichUnit);
         if (clearQueue) whichUnit.Queue.Clear();
     }
 

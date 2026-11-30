@@ -24,8 +24,15 @@ public sealed partial class GameNatives
 
     const float AuraPulseSeconds = 1, AuraBuffSeconds = 1.6f;
 
-    // The data of the ability by letter, at its level
-    float Datum(ability a, char letter) => TagValue(a.Type, "Data" + letter + a.Level);
+    // The data of the ability by letter, at its level: what was set on this ability (BlzSetAbility*LevelField), else its type's. A set is kept by the
+    // field the ability's type keeps the column under, as Write keeps it; a whole number and a real both count, as some are whole (Blizzard's waves)
+    float Datum(ability a, char letter)
+    {
+        if (a.Sets.Count > 0 && Data.FieldAt(ObjectKind.Ability, "Data" + letter) is { } field && a.Sets.TryGetValue((Data.Own(a.Type, field), a.Level - 1), out var set))
+            if (set is float real) return real;
+            else if (set is int whole) return whole;
+        return TagValue(a.Type, "Data" + letter + a.Level);
+    }
 
     void Spell(unit caster, unit target, float amount, int damageType = 14) =>
         UnitDamageTarget(caster, target, amount, false, false, Convert<attacktype>(0), Convert<damagetype>(damageType), Convert<weapontype>(0));

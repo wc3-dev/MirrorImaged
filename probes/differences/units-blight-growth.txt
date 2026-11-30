@@ -1,0 +1,39 @@
+# Where MirrorImaged differs from the game's lines in expected/units-blight-growth.txt, in order, with why (decisions D121): a line
+# starting - is the game's, + MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# The first ring (D946): at the first reading after it came, 0.2 s in, the game's is missing some corners, always the one two tiles to the right; by the next change, 0.4 s in, they are there. Why isn't known. Every later reading of N and Z is the game's.
+- reach N made 0.20 +x 208/176 -x 464/432 +y 336/304 -y 464/432 ++ 208/176 -- 336/304
++ reach N made 0.20 +x 336/304 -x 464/432 +y 336/304 -y 464/432 ++ 208/176 -- 336/304
+- reach Z made 0.20 +x 304/272 -x 368/336 +y 432/400 -y 368/336 ++ 304/272 -- 240/208
++ reach Z made 0.20 +x 432/400 -x 368/336 +y 432/400 -y 368/336 ++ 304/272 -- 240/208
+# The builder (D353, D720): it starts C's Necropolis 0.18 s later here, as it walks to 60 from the site, so C's times and the end's move with it. C's rings are the game's (but for the same corners of its first ring), and its final shape is.
+- C started 1.41 at 1600,-1600 Abgl 1
++ C started 1.59 at 1600,-1600 Abgl 1
+- reach C finished 0.19 +x 336/304 -x 336/304 +y 336/304 -y 464/432 ++ 208/176 -- 208/176
++ reach C finished 0.18 +x 464/432 -x 336/304 +y 336/304 -y 464/432 ++ 336/304 -- 336/304
+- reach C finished 0.39 +x 592/560 -x 464/432 +y 464/432 -y 592/560 ++ 336/304 -- 336/304
++ reach C finished 0.38 +x 592/560 -x 464/432 +y 464/432 -y 592/560 ++ 336/304 -- 336/304
+- reach C finished 0.49 +x 720/688 -x 592/560 +y 592/560 -y 720/688 ++ 464/432 -- 464/432
++ reach C finished 0.47 +x 720/688 -x 592/560 +y 592/560 -y 720/688 ++ 464/432 -- 464/432
+- reach C finished 0.69 +x 848/816 -x 720/688 +y 720/688 -y 848/816 ++ 592/560 -- 592/560
++ reach C finished 0.67 +x 848/816 -x 720/688 +y 720/688 -y 848/816 ++ 592/560 -- 592/560
+- reach C finished 0.89 +x 976/944 -x 848/816 +y 848/816 -y 976/944 ++ 592/560 -- 592/560
++ reach C finished 0.87 +x 976/944 -x 848/816 +y 848/816 -y 976/944 ++ 592/560 -- 592/560
+- reach C finished 0.99 +x 1104/1072 -x 976/944 +y 976/944 -y 1104/1072 ++ 720/688 -- 720/688
++ reach C finished 0.97 +x 1104/1072 -x 976/944 +y 976/944 -y 1104/1072 ++ 720/688 -- 720/688
+- reach C finished 1.19 +x 1232/1200 -x 1104/1072 +y 1104/1072 -y 1232/1200 ++ 848/816 -- 848/816
++ reach C finished 1.17 +x 1232/1200 -x 1104/1072 +y 1104/1072 -y 1232/1200 ++ 848/816 -- 848/816
+- ending 17.00 when nothing changed
++ ending 16.96 when nothing changed
+- crypts end from 17.10 to 17.10 resources 99745/100000 then 99745/100000 orders left 0
++ crypts end from 17.06 to 17.06 resources 99745/100000 then 99745/100000 orders left 0
+- ran crypts end from 17.10 to 17.10
++ ran crypts end from 17.06 to 17.06
+- ran shape N end from 17.20 to 17.20
++ ran shape N end from 17.16 to 17.16
+- ran shape Z end from 17.30 to 17.30
++ ran shape Z end from 17.26 to 17.26
+- ran shape C end from 17.40 to 17.40
++ ran shape C end from 17.36 to 17.36
+- end 17.50 when nothing changed
++ end 17.46 when nothing changed

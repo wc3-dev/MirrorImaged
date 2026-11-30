@@ -32,15 +32,19 @@ public sealed partial class GameNatives
         return u.Given != given || Finish(u);
     }
 
-    // Gives the unit the order without its event: it ends what it was doing, as a given order does. False when an end-cast event's action gave it another
+    // Gives the unit the order without its event: it ends what it was doing, as a given order does, and a builder on its way gets its cost back. False
+    // when an action inside the end-cast event, or inside the event of the gold that comes back, gave it another order, killed it or removed it
     bool TakeUp(unit u, int order, float x, float y, widget? target, int kind)
     {
         var given = ++u.Given;
+        bool Goes() => u.Given == given && !u.Dead && !u.Removed;
         BreakCast(u);
         u.UsedItem = null;
         EndChannel(u, false);
-        if (u.Given != given) return false;
+        if (!Goes()) return false;
         if (u.Building is { } site) (site.Builder, u.Building) = (null, null);
+        Refund(u);
+        if (!Goes()) return false;
         (u.Order, u.OrderX, u.OrderY, u.OrderTarget, u.AttackTarget, u.OrderKind) = (order, x, y, target, null, kind);
         return true;
     }

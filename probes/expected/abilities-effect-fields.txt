@@ -1,0 +1,19 @@
+# 3.0.1.24371, classic graphics, 2026-11-28/29: the facts check's game lines of its script damage-defenses (one run), the lines of these trials.
+# {t}: the footman's damage, 12 or 13 by its dice, and what its armour leaves of it.
+Damage-40 Evasion (ACes): normal ing 100.00 ed 89.29 lost 89.29; magic ing 100.00 ed 100.00 lost 100.00
+Damage-40 Evasion (ACes) (cont.): pierce ing 100.00 ed 89.29 lost 89.29; normal+atk ing 100.00 ed 89.29 lost 89.29; 100 at life 50: alive f life 0.00
+Damage-41 envenomed weapons added t
+Damage-41 envenomed weapons added t
+Damage-41 bash added t
+Damage-41 bash added t
+Damage-46 AOcr added t
+Damage-46 AOcr reads chance 100.0
+Damage-46 AIxr added f
+Damage-46 AIxr reads chance 0.0
+Damage-41 envenomed weapons, amount set to 0 in ing: buff Bpsd level 1; events ing {t}(a1 d4 atk w5), ed 0.00(a1 d4 atk w5), ing 2.00(a0 d11 w0), ed 0.00(a0 d11 w0), ing 2.00(a0 d11 w0), 
+Damage-41 envenomed weapons, amount set to 0 in ed: buff Bpsd level 1; events ing 20.00(a2 d4 atk w0), ed 17.86(a2 d4 atk w0), ing {t}(a1 d4 atk w5), ed {t}(a1 d4 atk w5), ing 2.00(a0 
+Damage-41 bash, amount set to 0 in ing: buff BPSE level 1; events ing 25.00(a0 d17 w0), ed 0.00(a0 d17 w0), ing {t}(a1 d4 atk w5), ed 0.00(a1 d4 atk w5), ing 25.00(a0 d17 w0)
+Damage-41 bash, amount set to 0 in ed: buff BPSE level 1; events ing 25.00(a0 d17 w0), ed 25.00(a0 d17 w0), ing {t}(a1 d4 atk w5), ed {t}(a1 d4 atk w5), ing 25.00(a0 d17 w
+Damage-46 Blademaster critical strike 100% x2 on armor 0: ing 40.00(a1 d4 atk w5), ed 40.00(a1 d4 atk w5), ing 40.00(a1 d4 atk w5), ed 40.00(a1 d4 atk w5)
+Damage-46 item crit AIxr on armor 0: ing 20.00(a1 d4 atk w5), ed 20.00(a1 d4 atk w5)
+Damage-40 Evasion (ACes) real attacks of 20: footman's none; rifleman's none; things that came back to the attackers 0 and 0

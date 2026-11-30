@@ -314,6 +314,110 @@ public sealed class AiTownTests : IDisposable
         ], lines);
     }
 
+    // A hall is kept 768 from a gold mine, and a mine whose town has no room for one is passed over for the next
+    [Fact]
+    public void A_hall_goes_768_or_more_from_the_mine_and_a_mine_with_no_room_is_passed_over()
+    {
+        var data = Standard()
+            .Add(ObjectKind.Unit, "ngol", Values("unam=Gold Mine;ubdg=1;uhpm=2000;uabi=Agld;umvs=0;ucol=50;upat=Goldmine.tga"))
+            .Add(ObjectKind.Ability, "Agld", Values("code=Agld;alev=1"))
+            .Add(ObjectKind.Unit, "ogre", Values("unam=Great Hall;ubdg=1;uhpm=1500;uabi=Argl;umvs=0;ucol=144;utyp=townhall;ugol=385;ubld=5;upap=unbuildable;upat=Hall.tga"))
+            .Add(ObjectKind.Unit, "opeo", Values("unam=Peon;uhpm=250;umvs=190;umvt=foot;ucol=16;ubui=ogre;utyp=peon;uaen=0"));
+        foreach (var texture in new[] { "Goldmine.tga", "Hall.tga" }) data.Footprints[texture] = new Footprint(16, 16, [.. Enumerable.Repeat(true, 256)]);
+        using var simulation = Simulation.Load(_maps.Build("function config() end\nfunction main()\n" + Foes + "\n" + """
+            SetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD, 1000)
+            CreateUnit(p, id("htow"), -1500, -1500, 0)
+            local near, far = CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), id("ngol"), 0, -1000, 0), CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), id("ngol"), 512, 1024, 0)
+            SetResourceAmount(near, 5000)
+            SetResourceAmount(far, 5000)
+            -- nothing can be built within reach of the nearer mine
+            for x = -1024, 1024, 128 do for y = -2048, -64, 128 do SetTerrainPathable(x, y, PATHING_TYPE_BUILDABILITY, false) end end
+            local peon = CreateUnit(p, id("opeo"), 0, 0, 0)
+            print(GetExpansionY() < 0, SetExpansion(peon, id("ogre")), GetExpansionY() > 0, SetExpansion(peon, id("ogre")))
+            local dx, dy = 0, 0
+            TimerStart(CreateTimer(), 20, false, function()
+                local g = CreateGroup()
+                GroupEnumUnitsOfPlayer(g, p, nil)
+                for i = 0, BlzGroupGetSize(g) - 1 do
+                    local u = BlzGroupUnitAt(g, i)
+                    if GetUnitTypeId(u) == id("ogre") then dx, dy = GetUnitX(u) - GetUnitX(far), GetUnitY(u) - GetUnitY(far) end
+                end
+                print(dx * dx + dy * dy >= 768 * 768, dx * dx + dy * dy <= 1000 * 1000)
+            end)
+            end
+            """), "", data: data);
+        simulation.Advance(TimeSpan.FromSeconds(21));
+
+        Assert.Equal(["true\tfalse\ttrue\ttrue", "true\ttrue"], simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..]));
+    }
+
+    // A mine with no room isn't taken up again when it is time to look, unless a hall fits there by then
+    [Fact]
+    public void A_mine_with_no_room_stays_passed_over_until_a_hall_fits_there()
+    {
+        var data = Standard()
+            .Add(ObjectKind.Unit, "ngol", Values("unam=Gold Mine;ubdg=1;uhpm=2000;uabi=Agld;umvs=0;ucol=50;upat=Goldmine.tga"))
+            .Add(ObjectKind.Ability, "Agld", Values("code=Agld;alev=1"))
+            .Add(ObjectKind.Unit, "ogre", Values("unam=Great Hall;ubdg=1;uhpm=1500;uabi=Argl;umvs=0;ucol=144;utyp=townhall;ugol=385;ubld=5;upap=unbuildable;upat=Hall.tga"))
+            .Add(ObjectKind.Unit, "opeo", Values("unam=Peon;uhpm=250;umvs=190;umvt=foot;ucol=16;ubui=ogre;utyp=peon;uaen=0"));
+        foreach (var texture in new[] { "Goldmine.tga", "Hall.tga" }) data.Footprints[texture] = new Footprint(16, 16, [.. Enumerable.Repeat(true, 256)]);
+        using var simulation = Simulation.Load(_maps.Build("function config() end\nfunction main()\n" + Foes + "\n" + """
+            SetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD, 1000)
+            CreateUnit(p, id("htow"), -1500, -1500, 0)
+            SetResourceAmount(CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), id("ngol"), 0, -1000, 0), 5000)
+            SetResourceAmount(CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), id("ngol"), 512, 1024, 0), 5000)
+            local function buildable(flag)
+                for x = -1024, 1024, 128 do for y = -2048, -64, 128 do SetTerrainPathable(x, y, PATHING_TYPE_BUILDABILITY, flag) end end
+            end
+            buildable(false)
+            local peon = CreateUnit(p, id("opeo"), 0, 0, 0)
+            print(SetExpansion(peon, id("ogre")), GetExpansionY() > 0)
+            TimerStart(CreateTimer(), 125, false, function()
+                print("no room", GetExpansionY() > 0)
+                buildable(true)
+                print("not looked again yet", GetExpansionY() > 0)
+            end)
+            TimerStart(CreateTimer(), 250, false, function() print("room", GetExpansionY() < 0) end)
+            end
+            """), "", data: data);
+        simulation.Advance(TimeSpan.FromSeconds(251));
+
+        Assert.Equal(["false\ttrue", "no room\ttrue", "not looked again yet\ttrue", "room\ttrue"], simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..]));
+    }
+
+    // Its army may stand where it took a hall down: pushing isn't modelled, so a worker sent there stops beside it and never builds
+    [Fact]
+    public void A_hall_goes_where_none_of_the_player_s_own_units_stand_when_there_is_such_a_place()
+    {
+        var data = Standard()
+            .Add(ObjectKind.Unit, "ngol", Values("unam=Gold Mine;ubdg=1;uhpm=2000;uabi=Agld;umvs=0;ucol=50;upat=Goldmine.tga"))
+            .Add(ObjectKind.Ability, "Agld", Values("code=Agld;alev=1"))
+            .Add(ObjectKind.Unit, "hrif", Values("unam=Rifleman;uhpm=500;umvs=270;umvt=foot;ucol=32;uaen=0"))
+            .Add(ObjectKind.Unit, "ogre", Values("unam=Great Hall;ubdg=1;uhpm=1500;uabi=Argl;umvs=0;ucol=144;utyp=townhall;ugol=385;ubld=5;upap=unbuildable;upat=Hall.tga"))
+            .Add(ObjectKind.Unit, "opeo", Values("unam=Peon;uhpm=250;umvs=190;umvt=foot;ucol=16;ubui=ogre;utyp=peon;uaen=0"));
+        foreach (var texture in new[] { "Goldmine.tga", "Hall.tga" }) data.Footprints[texture] = new Footprint(16, 16, [.. Enumerable.Repeat(true, 256)]);
+        using var simulation = Simulation.Load(_maps.Build("function config() end\nfunction main()\n" + Foes + "\n" + """
+            SetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD, 1000)
+            CreateUnit(p, id("htow"), -1500, -1500, 0)
+            SetResourceAmount(CreateUnit(Player(PLAYER_NEUTRAL_PASSIVE), id("ngol"), 512, 512, 0), 5000)
+            local t, x, y = CreateTrigger()
+            TriggerRegisterPlayerUnitEvent(t, p, EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER, nil)
+            TriggerAddAction(t, function() if GetIssuedOrderId() == id("ogre") then x, y = GetOrderPointX(), GetOrderPointY() end end)
+            local peon = CreateUnit(p, id("opeo"), 0, 0, 0)
+            SetExpansion(peon, id("ogre"))
+            local wasX, wasY = x, y
+            IssueImmediateOrder(peon, "stop")
+            SetUnitPosition(peon, -1000, -1000)
+            local rifleman = CreateUnit(p, id("hrif"), wasX, wasY, 0)
+            print(GetUnitX(rifleman) == wasX and GetUnitY(rifleman) == wasY, SetExpansion(peon, id("ogre")), x ~= wasX or y ~= wasY)
+            TimerStart(CreateTimer(), 30, false, function() print(GetUnitCount(id("ogre"))) end)
+            end
+            """), "", data: data);
+        simulation.Advance(TimeSpan.FromSeconds(31));
+
+        Assert.Equal(["true\ttrue\ttrue", "1"], simulation.Log.Select(line => line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..]));
+    }
+
     // D821: Korea's site, 157 off the mine toward the town, touched the mine's footprint, so the search for the acolyte's way round a cliff never ended there and stopped at 40,000 cells (D822)
     [Fact]
     public void A_haunted_mine_site_moves_off_the_gold_mine_s_footprint_so_a_way_round_a_wall_ends_on_it()

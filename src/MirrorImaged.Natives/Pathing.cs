@@ -79,13 +79,13 @@ public sealed partial class GameNatives
         return false;
     }
 
-    // A building made stands on the build grid: its footprint's corner on the grid of 64, the place moved toward 0 (probe units-path-stamp: a
-    // barracks made at 40, 40 stands at 0, 0, at -50, 70 at 0, 64; an altar, 10 cells across, at 0, 0 at 32, 32)
+    // A building stands on the build grid, as a destructable does: the 64 grid toward 0, and 32 further from 0 when half its texture's
+    // cells that way is odd (probes units-path-stamp and units-build-places: a barracks made at 40, 40 stands at 0, 0, at -50, 70 at
+    // 0, 64; an altar, 10 cells across, at 0, 0 at 32, 32; a burrow, 6 across, asked at -401, -100 at -416, -96)
     float OnBuildGrid(GameObject type, float at, bool x)
     {
         if (type.Integer(IsBuilding) == 0 || type.Text(UnitPathTexture) is not { Length: > 4 } texture || Data.Footprint(texture) is not { } footprint) return at;
-        var odd = (x ? footprint.Across : footprint.Up) / 2 % 2 == 1 ? 32 : 0;
-        return MathF.Truncate((at - odd) / 64) * 64 + odd;
+        return Snap(at, x ? footprint.Across : footprint.Up);
     }
 
     // A ground unit's square against footprints, below and above its place on each axis: 32 a cell, a cell for each 16 of its collision (at

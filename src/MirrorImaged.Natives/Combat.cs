@@ -127,12 +127,14 @@ public sealed partial class GameNatives
         if (order == OrderRepair) return Repairing(u);
         if (order == OrderReturn) return ReturnLoad(u);
         if (ItemStep(u) is { } going) return going;
-        if (order != 0 && !OrderNames.ContainsKey(order) && Data.Object(ObjectKind.Unit, order) is not null)
+        if (IsBuildOrder(order))
         {
             // A build order: walk to the site, then make the building and stay with it until it is done
             if (u.Building is { Constructing: true }) return true;
+            // Its cost given back, as it died on the way (a hero its ankh brought back keeps its order): nothing is built for free
+            if (u.Paid is null) return Finish(u);
             if (Distance2(u.OrderX - u.X, u.OrderY - u.Y) > BuildReach * BuildReach) return Walk(u, u.OrderX, u.OrderY, follow: true);
-            return Place(u, order, u.OrderX, u.OrderY) || Finish(u);
+            return !SiteTaken(u, order, u.OrderX, u.OrderY) && Place(u, order, u.OrderX, u.OrderY) || Finish(u);
         }
         if (order == 0 || order == OrderHold)
         {
@@ -220,10 +222,12 @@ public sealed partial class GameNatives
     {
         u.Order = 0;
         u.AttackTarget = null;
+        Refund(u);
         if (u.Queue.Count == 0) return u.Type.Integer(WeaponsOn) != 0 || GetUnitMoveSpeed(u) > 0;
         var (order, x, y, target) = u.Queue[0];
         u.Queue.RemoveAt(0);
-        Give(u, order, x, y, target, target is not null ? 2 : x != 0 || y != 0 ? 1 : 0);
+        // A build order the game refuses by the time its turn comes gives way to the next (when a queued one is looked at isn't measured)
+        if (!Give(u, order, x, y, target, target is not null ? 2 : IsBuildOrder(order) || x != 0 || y != 0 ? 1 : 0) && IsBuildOrder(order)) return Finish(u);
         return true;
     }
 
@@ -397,12 +401,13 @@ public sealed partial class GameNatives
             damage += wind.Backstab;
         }
         if (Evades(t, u)) return;
-        var stun = false;
-        PassivesOfAttack(u, t, ranged, ref damage, ref stun);
+        var bash = PassivesOfAttack(u, ranged, ref damage);
+        if (bash is not null && Datum(bash, 'C') is > 0 and var more) Spell(u, t, more, BashDamage);
+        if (t.Dead || t.Removed) return;
         Poison(u, t);
         if (t.Dead) return;
         Strike(new Hit(u, t, damage, true, ranged, Convert<attacktype>(attackType), Convert<damagetype>(NormalDamage), Convert<weapontype>(sound)) { Real = true }, t);
-        if (stun && !t.Dead) Apply(t, u, StunBuff, StunSeconds(u, t), false, b => b.Stun = true);
+        if (bash is not null && !t.Dead) Apply(t, u, BuffOf(bash, 0), Lasts(bash, t), false, b => b.Stun = true);
         if (!ranged && !u.Dead && t.Abilities.Find(x => x.Type.BaseId == Code("AEah")) is { } thorns) Strike(new Hit(t, u, damage * Datum(thorns, 'A'), false, false, Convert<attacktype>(0), Convert<damagetype>(14), Convert<weapontype>(0)) { Real = true }, u);
         if (!t.Dead) HitBack(t, u);
     }
