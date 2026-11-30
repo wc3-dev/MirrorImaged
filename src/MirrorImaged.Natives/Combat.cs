@@ -126,6 +126,7 @@ public sealed partial class GameNatives
         if (order == OrderHarvest) return Harvest(u);
         if (order == OrderRepair) return Repairing(u);
         if (order == OrderReturn) return ReturnLoad(u);
+        if (ItemStep(u) is { } going) return going;
         if (order != 0 && !OrderNames.ContainsKey(order) && Data.Object(ObjectKind.Unit, order) is not null)
         {
             // A build order: walk to the site, then make the building and stay with it until it is done

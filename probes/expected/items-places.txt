@@ -1,0 +1,10 @@
+# probes/items-places.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls at the same places on the
+# same map in the facts check's longer script (one run), without its line prefixes. The answers read no data that differs between the modes.
+phea 1; owner 27; set9 9; set0 type phea charges 0; pman 1; ratc 0; wneg 3
+carried 0-charge use true life 550.0
+SetItemPosition far 2000,2000
+SetItemPosition snap 1111.3,-1222.7
+removed type 0 charges 0 x 0.0 life 0.0 player nil
+add from 400 away: item was 1000.0,-600.0 now 1000.0,-600.0 hero 1100.0,-900.0
+walking pick-up: slots ratc,nil,nil,nil,nil,nil item 900,-1000 hero 800 owner 27
+SetItemPlayer carried 2 events 0 slots ratc,nil,nil,nil,nil,nil

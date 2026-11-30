@@ -6,6 +6,7 @@ namespace MirrorImaged.Natives;
 public partial class item
 {
     internal readonly List<ability> Given = []; // the abilities it puts on its carrier
+    internal bool Works; // it is in a slot of a unit that can use items, so its abilities and bonuses count
 }
 
 // What items give a hero (probe items-carried, facts "Items carried (W2-3)"): a carried item puts its abilities on the
@@ -27,7 +28,7 @@ public sealed partial class GameNatives
     // What an ability gives in a field, if it keeps that field where the field's column is (AIh1's DataA is Ihpg, not Iagi)
     int Gives(GameObject ability, int field) => Data.Own(ability, field) == field ? ability.Integer(field, 1) : 0;
 
-    int Carried(unit u, int field) => u.Slots.OfType<item>().Sum(i => AbilitiesOf(i).Sum(a => Gives(a, field)));
+    int Carried(unit u, int field) => u.Slots.OfType<item>().Where(i => i.Works).Sum(i => AbilitiesOf(i).Sum(a => Gives(a, field)));
 
     // The hero's attribute counting what it carries, as the whole part
     int WithBonus(unit u, int which) => Whole(which == 0 ? u.Str : which == 1 ? u.Agi : u.Int) + Carried(u, which == 0 ? BonusStrength : which == 1 ? BonusAgility : BonusIntelligence);
@@ -55,12 +56,14 @@ public sealed partial class GameNatives
     {
         u.Slots[slot] = i;
         i.Holder = u;
-        foreach (var type in AbilitiesOf(i)) i.Given.Add(Give(u, type, 0));
+        i.Works = UsesItems(u);
+        if (i.Works) foreach (var type in AbilitiesOf(i)) i.Given.Add(Give(u, type, 0));
     });
 
     void Release(unit u, item i, int slot) => Carry(u, () =>
     {
         u.Slots[slot] = null;
+        i.Works = false;
         foreach (var given in i.Given) Take(given);
         i.Given.Clear();
     });

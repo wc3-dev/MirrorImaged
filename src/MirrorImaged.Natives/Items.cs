@@ -10,6 +10,7 @@ public partial class item
     internal player Owner = null!;
     internal unit? Holder; // the unit carrying it
     internal bool Visible = true, Invulnerable, Removed;
+    internal bool Dropping; // its drop event is firing: taking it out inside that fires no second one
     internal string? Name, Tooltip, Description, Extended, Icon;
     internal readonly Dictionary<int, object> Fields = []; // what the Blz field natives and the flag setters set
 }
@@ -48,7 +49,7 @@ public sealed partial class GameNatives
         if (Data.Object(ObjectKind.Item, id) is not { } type) return null;
         var i = Make(new item
         {
-            Type = type, X = x, Y = y, Skin = skin, Owner = Player(27)!, Life = type.Integer(ItemHitPoints), MaxLife = type.Integer(ItemHitPoints),
+            Type = type, X = Held(x, true), Y = Held(y, false), Skin = skin, Owner = Player(27)!, Life = type.Integer(ItemHitPoints), MaxLife = type.Integer(ItemHitPoints),
             Charges = type.Integer(ItemUses), Level = type.Integer(ItemLevel),
         });
         _items.Add(i);
@@ -57,28 +58,32 @@ public sealed partial class GameNatives
 
     /// <summary>
     /// An item of the type at the place, alive, with its type's life, charges and level, the neutral passive player's
-    /// (27); nil for an id that is no item's (a unit's, 0, unknown). One handle id (probe items). Close: the game keeps a
-    /// place inside the map, here it is as given.
+    /// (27); nil for an id that is no item's (a unit's, 0, unknown). One handle id (probe items). The place is held in
+    /// the world, as SetItemPosition's.
     /// </summary>
-    /// <remarks>Close: the game keeps a place inside the map; here it is as given.</remarks>
+    /// <remarks>Close: the place is held in the world as SetItemPosition's, not measured for this call; the game also pushes an item off buildings and destructables, here it isn't.</remarks>
     [Native(Level.Close)]
     public item? CreateItem(int itemid, float x, float y) => NewItem(itemid, x, y, itemid);
 
     /// <summary>As CreateItem, with the skin's id kept for BlzGetItemSkin and its name read as GetItemName (probe items: "Claws of Attack +12").</summary>
-    /// <remarks>Close: the place is as given, as in CreateItem; the game keeping it inside the map is not modelled.</remarks>
+    /// <remarks>Close: the place is as in CreateItem.</remarks>
     [Native(Level.Close)]
     public item? BlzCreateItemWithSkin(int itemid, float x, float y, int skinId) => NewItem(itemid, x, y, skinId);
 
     /// <summary>
-    /// The item reads as nothing from this call on: type id 0, place 0, life 0, no charges and no player; its carrier
-    /// loses it without an event (probe items: the reads were 0 in the call, which none of a unit's are).
+    /// The item reads as nothing from this call on: type id 0, place 0, life 0, no charges and no player (probe items:
+    /// the reads were 0 in the call, which none of a unit's are). Its carrier loses it first, with the drop events inside
+    /// the call, as UnitRemoveItem's (game-facts, 11-06; probe items-drops); none again for a call inside them.
     /// </summary>
-    /// <remarks>Close: measured for the reads the probe made; the other getters of a removed item read 0 or nil by the same model, not measured.</remarks>
+    /// <remarks>Close: measured for the reads the probe made and the drop from a slot; the other getters of a removed item read 0 or nil by the same model, and the drop from the bag and the equipment slots is taken to be the same, neither measured.</remarks>
     [Native(Level.Close)]
     public void RemoveItem(item? whichItem)
     {
         if (Live(whichItem) is not { } i) return;
-        if (i.Holder is { } holder) Take(holder, i);
+        if (i.Holder is { } holder) Take(holder, i, announce: true);
+        // The drop event's actions may have removed it, or given it to a unit
+        if (i.Removed) return;
+        if (i.Holder is { } again) Take(again, i);
         i.Removed = true;
         _items.Remove(i);
         _widgetEvents.Remove(i);
@@ -90,23 +95,23 @@ public sealed partial class GameNatives
     [Native(Level.Close)]
     public int GetItemTypeId(item? i) => Live(i)?.Type.Id ?? 0;
 
-    // A carried item is where its carrier is
-    /// <summary>The item's x; its carrier's x while carried; 0 for a null or removed item.</summary>
-    /// <remarks>Close: a carried item reading its carrier's place is the model's, not measured in the game.</remarks>
+    // A carried item reads where it lay before it was picked up, wherever its carrier goes (game-facts, 11-02; probe items-places)
+    /// <summary>The item's x; where it lay before it was picked up while carried; 0 for a null or removed item.</summary>
+    /// <remarks>Close: as the game's wherever measured for a carried item (facts check 11-28, Orders-34 and Orders-37); where an item lands is measured in part (UnitRemoveItem).</remarks>
     [Native(Level.Close)]
-    public float GetItemX(item? i) => Live(i) is { } item ? item.Holder?.X ?? item.X : 0;
+    public float GetItemX(item? i) => Live(i)?.X ?? 0;
 
-    /// <summary>The item's y; its carrier's y while carried; 0 for a null or removed item.</summary>
-    /// <remarks>Close: a carried item reading its carrier's place is the model's, not measured in the game.</remarks>
+    /// <summary>The item's y; where it lay before it was picked up while carried; 0 for a null or removed item.</summary>
+    /// <remarks>Close: as the game's wherever measured for a carried item (facts check 11-28, Orders-34 and Orders-37); where an item lands is measured in part (UnitRemoveItem).</remarks>
     [Native(Level.Close)]
-    public float GetItemY(item? i) => Live(i) is { } item ? item.Holder?.Y ?? item.Y : 0;
+    public float GetItemY(item? i) => Live(i)?.Y ?? 0;
 
-    /// <summary>Moves the item; one carried is let go as the game does not: not measured. Close: the game keeps it inside the map (5000, -5000 read 2016, -2048).</summary>
-    /// <remarks>Close: the game keeps the place inside the map (5000, -5000 read 2016, -2048); here it is as given.</remarks>
+    /// <summary>Moves the item, held in the world as a unit is: from its west and south edges to 32 short of its east and north ones (probe items: 5000, -5000 read 2016, -2048).</summary>
+    /// <remarks>Close: measured at two edges of the world; the game also pushes an item off buildings and destructables, here it isn't, and moving a carried item is not measured.</remarks>
     [Native(Level.Close)]
     public void SetItemPosition(item? i, float x, float y)
     {
-        if (Live(i) is { } item) (item.X, item.Y) = (x, y);
+        if (Live(i) is { } item) (item.X, item.Y) = (Held(x, true), Held(y, false));
     }
 
     /// <summary>The name BlzSetItemName gave this item, else its skin's, else its type's (probe items).</summary>

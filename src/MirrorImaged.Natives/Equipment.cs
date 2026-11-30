@@ -10,7 +10,7 @@ public partial class unit
 
 public partial class item
 {
-    internal int Where; // 0 in an inventory slot or none, 1 in the bag, 2 equipped
+    internal int Where; // 0 in an inventory slot or none, 1 in the bag, 2 equipped, 3 out of its slot as its carrier dies or is removed
 }
 
 // The 3.0 equipment and bag (game-facts, "Items"; probes of 10-19 to 11-09): a unit with `AEqu` has nine equipment slots and one
@@ -55,7 +55,7 @@ public sealed partial class GameNatives
     {
         var place = Array.IndexOf(u.Bag, null);
         if (place < 0) return false;
-        if (i.Holder is { } before) Take(before, i, announce: true);
+        if (!Free(u, i) || u.Bag[place] is not null) return false;
         (u.Bag[place], i.Holder, i.Where) = (i, u, 1);
         FireUnit(new(u, Item: i), UnitPickupItem, PlayerPickupItem);
         return true;
@@ -69,7 +69,7 @@ public sealed partial class GameNatives
         if (slot < 0 || !CanWear(u) || Live(i) is null) return false;
         if (u.Loadout[slot] is not null && type == 5 && u.Loadout[5] is null) slot = 5;
         if (u.Loadout[slot] is not null) return Bagged(u, i) || true;
-        if (i.Holder is { } before) Take(before, i, announce: true);
+        if (!Free(u, i) || u.Loadout[slot] is not null) return false;
         Carry(u, () =>
         {
             u.Loadout[slot] = i;
@@ -85,7 +85,7 @@ public sealed partial class GameNatives
     bool Unwear(unit u, item i)
     {
         if (i.Where != 2 || i.Holder != u) return false;
-        Take(u, i, announce: true);
+        if (!Free(u, i)) return false;
         Bagged(u, i);
         FireUnit(new(u, Item: i), UnitUnequip, PlayerUnequip);
         return true;

@@ -1,0 +1,9 @@
+# Where MirrorImaged differs from the game's lines in expected/items-inventory.txt, in order, with why (decisions D121): a line starting - is the game's, +
+# MirrorImaged's, and ! says MirrorImaged's run stopped without lines. A note starts "# ".
+
+# UnitDropItemSlot: the game gives the unit the order of the slot the item moves to (852002 and the slot, game-facts, 11-03), which these lines count. No item
+# event comes, and here no order event does either (Close).
+- UnitDropItemSlot events 1 slots nil,modt,rin1,ratc,nil,nil
++ UnitDropItemSlot events 0 slots nil,modt,rin1,ratc,nil,nil
+- DropItemSlot own slot true to slot 1 true onto taken true slots ratc,phea,nil,nil,nil,nil events 3
++ DropItemSlot own slot true to slot 1 true onto taken true slots ratc,phea,nil,nil,nil,nil events 0

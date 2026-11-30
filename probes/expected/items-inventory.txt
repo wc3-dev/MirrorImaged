@@ -1,0 +1,18 @@
+# probes/items-inventory.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls at the same places on the
+# same map in the facts check's longer script (one run), without its line prefixes. The answers read no data that differs between the modes.
+footman no inventory false events 0 item still false
+hero add true h pick item ratc slots ratc,nil,nil,nil,nil,nil
+re-give true h drop item ratc|h pick item ratc slots ratc,nil,nil,nil,nil,nil
+remove h drop item rag1 slots ratc,nil,rin1,nil,nil,nil item at -1500,-1500 hero -1500,-1500
+remove ground item events 0
+freed slot fills first ratc,modt,rin1,nil,nil,nil
+UnitDropItemSlot events 1 slots nil,modt,rin1,ratc,nil,nil
+full hero add false events 0 item on ground true
+full hero ById nil events 0 items near before 7 after 8
+empty hero ById h2 pick item phea slots phea,nil,nil,nil,nil,nil vis false has true at -1500,-1300 listed 0
+to slot 3 true h2 pick item ratc slots phea,nil,nil,ratc,nil,nil
+DropItemSlot own slot true to slot 1 true onto taken true slots ratc,phea,nil,nil,nil,nil events 3
+removed from slot: visible true listed 1 owned false
+moved true a drop item ratc|b pick item ratc a nil,nil,nil,nil,nil,nil b ratc,nil,nil,nil,nil,nil item at -1300,-1300
+to footman false 0 b ratc,nil,nil,nil,nil,nil
+to full hero false 0 b ratc,nil,nil,nil,nil,nil

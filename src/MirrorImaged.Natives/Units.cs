@@ -133,10 +133,11 @@ public sealed partial class GameNatives
     /// The unit reads as it was for the rest of the step, alive or dead, and is gone after it: every getter then reads
     /// 0 or nil (facts, Units). Killed in that step, it dies and stays as a body (probe units). As it goes it reads
     /// dead, life 0 and unpaused, gives its food back and gets undefend (852056) twice for each Defend if it lived, once
-    /// if dead (probe units-more).
+    /// if dead (probe units-more). Before that a drop event comes for each item it carries in its slots, and the items are gone
+    /// with it (probes items-drops and items-removed).
     /// </summary>
-    /// <remarks>Close: A hero removed with items fires a drop event for each after the call; here none fires (facts check 11-28, Units-8).</remarks>
-    [Native(Level.Close, Fact = MoreProbe + "; " + UnitsProbe, Reason = "A hero removed with items fires a drop event for each after the call; here none fires (facts check 11-28, Units-8)")]
+    /// <remarks>Close: Removing a unit as it channels fires the end-cast event in the game and not here (facts check 11-28, Spells-59); the drop events of what it carries come after the call, as the game's, and their order for more than one item is taken to be a killed unit's.</remarks>
+    [Native(Level.Close, Fact = MoreProbe + "; " + UnitsProbe, Reason = "Removing a unit as it channels fires the end-cast event in the game and not here (facts check 11-28, Spells-59); the drop events of what it carries come after the call, as the game's, and their order for more than one item is taken to be a killed unit's")]
     public void RemoveUnit(unit? whichUnit)
     {
         if (whichUnit is null || whichUnit.Removed) return;
@@ -155,6 +156,7 @@ public sealed partial class GameNatives
             Die(u);
             Counting(u, -1);
         }
+        LetItemsGo(u, gone: true);
         Undefend(u, undefends);
         _game.Remove(u.Key);
         _widgetEvents.Remove(u);
@@ -204,6 +206,7 @@ public sealed partial class GameNatives
         u.Removed = false;
         Counting(u, -1);
         StateChanged(u, LifeState, life, 0);
+        if (DropsItems(u)) LetItemsGo(u, gone: false);
         Undefend(u, Defends(u));
         if (!Reincarnate(u))
         {

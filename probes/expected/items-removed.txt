@@ -1,0 +1,12 @@
+# probes/items-removed.lua on 3.0.1.24371, single player, 11-28, classic graphics: the game's lines of the same calls in three of
+# the facts check's longer scripts (one run each), without their line prefixes. The answers read no data that differs between the modes.
+drop event inside call t
+after RemoveItem events 1 count 0 has f
+0.5 s later events 1
+Aihn inventory size 0 add false
+after Rhpm size 2 add true
+carrying item0 1 item1 1
+RemoveUnit returned; hero type valid events so far 0
+drop #2 manipulating type valid item valid t 0.000
+drop #3 manipulating type valid item valid t 0.000
+0.5 s later hero type 0

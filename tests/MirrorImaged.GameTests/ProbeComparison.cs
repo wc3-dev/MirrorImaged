@@ -128,7 +128,9 @@ public static class ProbeComparison
     public static string Source(string name) => IsJass(name) ? ProbeMap.JassSource(name) : ProbeMap.Source(name);
 
     /// <summary>Whether a probe runs on the map with a computer and named slots (decisions D140).</summary>
-    public static bool WithComputer(string name) => name is "events" or "lobby" or "data-names" or "units-cripple";
+    public static bool WithComputer(string name) => name is "events" or "lobby" or "data-names" or "units-cripple"
+        or "items-inventory" or "items-to-slot" or "items-places" or "items-use" or "items-drops"
+        or "items-two-abilities";
 
     /// <summary>
     /// Whether a probe reads the game's data: W2-1's, W2-2's, W2-3's and W2-4's probes, W2-7's abilities probes, W5-2's
@@ -142,8 +144,8 @@ public static class ProbeComparison
         || name.StartsWith("abilities", StringComparison.Ordinal) || name == "files";
 
     /// <summary>
-    /// How a probe's map is changed, if it is: the data probes' info, strings and object data (decisions D213), and
-    /// terrain-edge's ground.
+    /// How a probe's map is changed, if it is: the data probes' info, strings and object data (decisions D213),
+    /// items-two-abilities' objects and terrain-edge's ground.
     /// </summary>
     public static Action<Map>? Change(string name) => name switch
     {
@@ -152,6 +154,7 @@ public static class ProbeComparison
         "data-sets-tft" => DataProbeMaps.FrozenThroneMelee,
         "data-sets-fk" => DataProbeMaps.ForsakenKingdom,
         "data-names" => DataProbeMaps.Names,
+        "items-two-abilities" => DataProbeMaps.TwoAbilities,
         "terrain-edge" => Plane,
         _ => null,
     };
