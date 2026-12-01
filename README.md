@@ -1,5 +1,7 @@
 # MirrorImaged
 
+This is not finished and not to be trusted yet.
+
 [![CI](https://github.com/wc3-dev/MirrorImaged/actions/workflows/ci.yml/badge.svg)](https://github.com/wc3-dev/MirrorImaged/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/MirrorImaged.Cli?label=MirrorImaged.Cli)](https://www.nuget.org/packages/MirrorImaged.Cli)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
